@@ -69,7 +69,7 @@ export default {
       if (p[1] === "call" && !owner) return json({ error: "Ligações por telefone são só para o dono do app." }, 403);
 
       if (p[1] === "voices") { // catálogo completo e atual do Google
-        const leo = owner && hasLeo(env) ? [{ name: "leo", lang: "*", langs: LEO_LANGS, gender: "m" }] : [];
+        const leo = owner ? [{ name: "leo", lang: "*", langs: LEO_LANGS, gender: "m", ready: hasLeo(env) }] : [];
         if (!env.GOOGLE_TTS_KEY && leo.length) return json(leo);
         if (!env.GOOGLE_TTS_KEY) return json({ error: "Falta configurar a GOOGLE_TTS_KEY no Cloudflare." }, 501);
         if (!voiceCache || Date.now() - voiceCache.t > 864e5) {
@@ -82,7 +82,8 @@ export default {
       if (p[1] === "tts" && req.method === "POST") {
         const b = await req.json().catch(() => ({})), text = String(b.text || "").slice(0, 1200), name = String(b.voice || "");
         if (name === "leo") {
-          if (!owner || !hasLeo(env)) return json({ error: "A voz Leo é só para o dono do app." }, 403);
+          if (!owner) return json({ error: "A voz Leo é só para o dono do app." }, 403);
+          if (!hasLeo(env)) return json({ error: "Falta conectar a voz do Leo na Cloudflare." }, 501);
           if (!text) return json({ error: "Texto vazio." }, 400);
           if (!(await guard.take(+env.MAX_LETRAS_LEO_DIA || 3000, "leo", text.length))) return json({ error: "Limite diário da voz Leo atingido." }, 429);
           const r = await fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(env.VOZ_LEO_ID)}`, {

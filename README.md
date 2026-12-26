@@ -57,7 +57,7 @@ Só use com autorização da pessoa, dada por ela, sabendo que é para este app.
 2. Copie o **Voice ID**.
 3. Na Cloudflare, adicione os Secrets `ELEVENLABS_API_KEY` e `VOZ_LEO_ID`.
 
-Leo aparece no botão **Vozes**, só para quem entra com a `SENHA`. Convidados não veem essa voz, e ela não é usada nas ligações por telefone. Para retirá-la, apague a voz no ElevenLabs e o Secret `VOZ_LEO_ID`. Nunca ponha os áudios neste repositório.
+Leo aparece como **dublador** no botão **Vozes**, só para quem entra com a `SENHA`. Antes de os dois Secrets existirem, ele aparece apagado, com o aviso "falta conectar a voz". Convidados não veem essa voz, e ela não é usada nas ligações por telefone. Para retirá-la, apague a voz no ElevenLabs e o Secret `VOZ_LEO_ID`. Nunca ponha os áudios neste repositório.
 
 ## Convidar outras pessoas
 Entre com a sua senha e toque em **Convidar**. O link abre o tradutor sem pedir senha. Convidados usam a Conversa e a Ligação por alta-voz, mas não fazem ligações por telefone. O uso deles conta nos seus limites diários. Para cancelar todos os convites, troque a `SENHA`. Só a `SENHA` é obrigatória: sem as outras chaves, o app usa o tradutor da Cloudflare e as vozes do aparelho.
