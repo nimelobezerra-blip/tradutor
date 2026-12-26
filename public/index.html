@@ -60,7 +60,7 @@ header h2{font-size:20px;margin:0 auto 0 4px}
 </style>
 <div id="home">
 <div><h1>Tradutor com voz</h1><claude-share></claude-share></div>
-<div class="now"><p id="pairNow"></p><span class="acts"><button class="ico on" id="histB">Histórico</button><button class="ico voxb on" id="voxHome">Voz</button></span></div>
+<div class="now"><p id="pairNow"></p><span class="acts"><button class="ico on" id="histB">Histórico</button><button class="ico voxb on" id="voxHome">Vozes</button></span></div>
 <div class="langs" role="group" aria-label="Idiomas">
 <button data-pair="pt-BR,en-US"><b>Português</b><span>Eu falo português, a outra pessoa fala inglês</span></button>
 <button data-pair="en-US,pt-BR"><b>Inglês</b><span>Eu falo inglês, a outra pessoa fala português</span></button></div>
@@ -154,7 +154,9 @@ select option{color:#191521;background:#fff}
 dialog{border:0;padding:0;width:min(560px,calc(100vw - 20px));height:min(720px,calc(100dvh - 20px));border-radius:28px;background:var(--bar);color:var(--ink);overflow:hidden}
 dialog[open]{display:flex;flex-direction:column;animation:rise .4s cubic-bezier(.2,.9,.3,1)}dialog::backdrop{background:#0009}
 #vox>div{padding:0 18px}#vox .top{display:flex;align-items:center;padding:14px 10px 8px 20px}#vox h2{margin:0 auto 0 0;font-size:24px}
-.tries{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px 18px!important}.tries p{margin:0;font-size:18px;font-weight:500}.say:disabled{opacity:.45;cursor:default}#vox{height:fit-content}.novoice :is(.say,.dub,#voxHome,#voxView,#voice){display:none}
+.tries{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px 18px!important}.tries p{margin:0;font-size:18px;font-weight:500}.say:disabled{opacity:.45;cursor:default}#vox{height:fit-content}#setup{margin:0;background:#b3200f;color:#fff;padding:14px 16px;border-radius:18px;font-weight:500}
+#vlist{padding:4px 18px;display:grid;gap:8px}.v{display:flex;align-items:center;gap:10px;border-radius:18px;background:var(--soft);padding-right:10px;transition:background .2s}.v .pick{flex:1;text-align:left;min-height:64px;padding:8px 14px;line-height:1.25;overflow-wrap:anywhere}.v small{display:block;font-weight:400;font-size:14px;opacity:.8}.v.sel{background:var(--me);color:#fff}
+.novoice :is(.say,.dub,#voxHome,#voxView,#voice){display:none}
 #vox .rate{display:flex;align-items:center;gap:12px;padding:10px 18px 16px;font-weight:500}.rate input{flex:1;accent-color:var(--me);min-height:44px}
 #vnote{margin:0;padding:8px 18px 0;font-size:14px}
 </style>
@@ -183,9 +185,9 @@ dialog[open]{display:flex;flex-direction:column;animation:rise .4s cubic-bezier(
 <dialog id="hist" aria-labelledby="hT"><div class="top"><h2 id="hT">Histórico</h2><button id="hX">Fechar</button></div>
 <div class="find"><input id="hq" type="search" placeholder="Buscar nas conversas" aria-label="Buscar nas conversas"></div><div id="hlist"></div>
 <div class="rate"><label><input type="checkbox" id="hOn">Guardar conversas neste aparelho</label><button id="hNew">Nova conversa</button><button id="hAll">Apagar tudo</button></div></dialog>
-<dialog id="vox" aria-labelledby="voxT"><div class="top"><h2 id="voxT">Leandro</h2><button id="voxX">Fechar</button></div>
+<dialog id="vox" aria-labelledby="voxT"><div class="top"><h2 id="voxT">Vozes</h2><button id="voxX">Fechar</button></div>
 <p id="vnote" role="status"></p>
-<div class="tries"><p>Em português</p><button class="say" data-try="pt-BR" data-say="Olá, eu sou a voz do seu tradutor.">Ouvir</button><p>Em inglês</p><button class="say" data-try="en-US" data-say="Hello, I am the voice of your translator.">Ouvir</button></div>
+<div id="vlist" role="group" aria-label="Escolha a voz"></div>
 <div class="rate"><label for="vr">Velocidade</label><input id="vr" type="range" min="0.7" max="1.2" step="0.05"><output id="vro"></output></div></dialog>
 <script src="/ponte.js"></script>
 <script>{
@@ -311,23 +313,24 @@ document.body.classList.toggle('novoice',!!PT.guest);
 const getLeo=async()=>{if(!leo?.ready)leo=(await PT.voices())[0]||null;return leo};
 function shut(){run++;PT.stop()}
 const tell=t=>{say(t);if($('vox').open)$('vnote').textContent=t};
-async function speak(text,code){
+const VOX=[['auto','Automática','Cada idioma com a sua voz do Leandro','pt-BR','Olá, eu sou a voz do seu tradutor.'],['pt','Leandro, português','Voz clonada, fala em todos os idiomas','pt-BR','Olá, eu sou o Leandro.'],['en','Leandro, inglês','Voz criada para o inglês','en-US','Hello, I am Leandro.']];
+async function speak(text,code,pick=S.leo){
  if(!text||PT.guest)return;busySpeaking++;
  try{
   const v=await getLeo();
   if(!v)return tell(PT.note||'Não consegui carregar a voz do Leandro.');
   if(!v.ready)return tell('O Leandro ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.');
   if(!v.langs.includes(code.slice(0,2)))return tell(`O Leandro não fala ${lang(code)[1]}. Mostre o texto na tela.`);
-  await PT.speak(text,'leo',S.rate||1,code);
+  await PT.speak(text,'leo',S.rate||1,code,pick==='pt'||pick==='en'?pick:'');
  }catch(e){tell(e.message)}finally{busySpeaking--}
 }
 // botão de falar: um toque fala, outro toque para
 let air=null;
 function quietBtn(){if(air){air.classList.remove('on-air');air.textContent='Ouvir'}air=null}
-async function play(b,text,code){
+async function play(b,text,code,pick){
  const again=air===b;shut();quietBtn();if(again)return;
  if(cur)await end(cur,null,true);
- air=b;b.classList.add('on-air');b.textContent='Parar';await speak(text,code);if(air===b)quietBtn();
+ air=b;b.classList.add('on-air');b.textContent='Parar';await speak(text,code,pick);if(air===b)quietBtn();
 }
 // dublagem: fala as traduções em ordem, cada uma na voz do seu idioma
 async function dubbing(b,list,mark){
@@ -362,12 +365,19 @@ $('hOn').onchange=()=>{S.nohist=!$('hOn').checked;save(loc,'trad.cfg',S);if(!S.n
 /* painel da voz */
 async function openVox(){
  if(cur)end(cur);$('vox').showModal();$('vr').value=S.rate||1;$('vro').textContent=(+(S.rate||1)).toFixed(2).replace('.',',')+'×';
- $('vnote').textContent='Verificando a voz…';const v=await getLeo();
+ $('vnote').textContent='Verificando a voz…';voxList(false);const v=await getLeo();
  $('vnote').textContent=!v?PT.note||'Não consegui carregar a voz do Leandro.':v.ready?'Voz sintética autorizada. Fala todas as traduções.':'Ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.';
- document.querySelectorAll('[data-try]').forEach(b=>b.disabled=!v?.ready);
+ voxList(v?.ready);
+}
+function voxList(ok){
+ $('vlist').replaceChildren(...VOX.map(([id,name,about,code,line])=>{
+  const d=document.createElement('div'),b=document.createElement('button'),m=document.createElement('small'),p=document.createElement('button'),on=(S.leo||'auto')===id;
+  d.className='v'+(on?' sel':'');b.className='pick';b.textContent=name;m.textContent=about;b.append(m);b.setAttribute('aria-pressed',on);
+  b.onclick=()=>{S.leo=id;save(loc,'trad.cfg',S);voxList(ok)};
+  p.className='say';p.textContent='Ouvir';p.setAttribute('aria-label','Ouvir '+name);p.disabled=!ok;p.onclick=()=>play(p,line,code,id);
+  d.append(b,p);return d}));
 }
 $('voxHome').onclick=$('voxView').onclick=openVox;$('voxX').onclick=()=>$('vox').close();$('vox').onclose=shut;
-document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>play(b,b.dataset.say,b.dataset.try));
 $('vr').oninput=()=>{S.rate=+$('vr').value;$('vro').textContent=S.rate.toFixed(2).replace('.',',')+'×';save(loc,'trad.cfg',S)};
 PT.voices().then(v=>leo=v[0]||null);
 

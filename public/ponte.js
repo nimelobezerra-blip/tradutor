@@ -19,11 +19,15 @@ window.PONTE = (() => {
   }
   async function api(path, body) {
     for (;;) {
-      if (!cfg().pw && !(await ask("A mesma que você gravou no Cloudflare."))) throw Object.assign(Error("Falta a senha."), { code: "not_granted" });
-      const r = await fetch("/api/" + path, { method: body ? "POST" : "GET", headers: { "x-senha": cfg().pw, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+      if (!cfg().pw && (await fetch("/api/voices").then((r) => r.json()).then((d) => !d.setup, () => true)) && !(await ask("A mesma que você gravou no Cloudflare."))) throw Object.assign(Error("Falta a senha."), { code: "not_granted" });
+      const r = await fetch("/api/" + path, { method: body ? "POST" : "GET", headers: { "x-senha": cfg().pw || "", "content-type": "application/json" }, body: body && JSON.stringify(body) });
       const d = await r.json().catch(() => ({ error: "Sem resposta do servidor." }));
       if (r.ok) return d;
       if (r.status === 401) { if (await ask("Senha errada. Tente de novo.")) continue; }
+      if (d.setup) { // site ainda sem configuração: avisa na tela inicial
+        let w = document.getElementById("setup"); if (!w) { w = document.createElement("p"); w.id = "setup"; w.setAttribute("role", "alert"); document.querySelector("#home .now").before(w); }
+        w.textContent = d.error + " Em Settings, Variables and Secrets. Depois recarregue esta página.";
+      }
       throw Object.assign(Error(d.error), { code: r.status === 429 ? "rate_limited" : "erro" });
     }
   }
@@ -33,9 +37,9 @@ window.PONTE = (() => {
     translate: (text, from, to, ctx) => api("translate", { text, from, to, ctx }),
     voices: () => list ||= api("voices").then((l) => { P.note = ""; if (!l[0]?.ready) list = null; return l; }, (e) => { P.note = e.message; list = null; return []; }),
     stop() { player.pause(); done?.(); },
-    async speak(text, voice, rate, lang) {
-      const key = rate + "|" + lang + "|" + text; // repetir o mesmo texto não gasta créditos de novo
-      const audio = cache.get(key) || (await api("tts", { text, voice, rate, lang })).audio;
+    async speak(text, voice, rate, lang, pick) {
+      const key = rate + "|" + (pick || lang) + "|" + text; // repetir o mesmo texto não gasta créditos de novo
+      const audio = cache.get(key) || (await api("tts", { text, voice, rate, lang, pick })).audio;
       cache.set(key, audio); if (cache.size > 40) cache.delete(cache.keys().next().value);
       P.stop();
       await new Promise((ok, fail) => { done = ok; player.onended = player.onerror = ok; player.src = "data:audio/mp3;base64," + audio; player.play().catch((e) => e.name === "AbortError" ? ok() : fail(Error(e.name === "NotAllowedError" ? "O navegador bloqueou o som. Toque em Ouvir." : "O navegador não conseguiu tocar o áudio."))); });

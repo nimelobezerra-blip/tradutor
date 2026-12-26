@@ -34,8 +34,9 @@ export default {
     const stub = (n) => env.CALLS.get(env.CALLS.idFromName(n));
 
     if (p[0] === "api") {
-      if (!env.SENHA) return json({ error: "Falta configurar a SENHA no Cloudflare." }, 500);
-      if (env.SENHA.length < 10) return json({ error: "A SENHA configurada precisa ter pelo menos 10 caracteres." }, 500);
+      env = { ...env, SENHA: String(env.SENHA || env.Senha || env.senha || "").trim() };
+      if (!env.SENHA) return json({ error: "Falta gravar na Cloudflare: " + ["SENHA", ...leoMissing(env)].join(" e ") + ".", setup: true }, 500);
+      if (env.SENHA.length < 10) return json({ error: "A SENHA gravada na Cloudflare precisa ter pelo menos 10 caracteres.", setup: true }, 500);
       const guard = stub("guard");
       const door = stub("porta:" + (req.headers.get("cf-connecting-ip") || "")), pw = req.headers.get("x-senha") || ""; // bloqueio por endereço
       if (await door.locked()) return json({ error: "Muitas senhas erradas. Espere 15 minutos." }, 429);
@@ -51,12 +52,13 @@ export default {
           if (leoMissing(env).length) return json({ error: "Falta na Cloudflare: " + leoMissing(env).join(" e ") }, 501);
           if (!text) return json({ error: "Texto vazio." }, 400);
           if (!(await guard.take(+env.MAX_LETRAS_LEO_DIA || 3000, "leo", text.length))) return json({ error: "Limite diário da voz do Leandro atingido." }, 429);
-          const ask = (body) => fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(leoVoice(env, b.lang))}`, {
+          const ask = (body) => fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(leoVoice(env, b.pick === "pt" || b.pick === "en" ? b.pick : b.lang))}`, {
             method: "POST", signal: AbortSignal.timeout(20000), headers: { "xi-api-key": clean(env.ELEVENLABS_API_KEY), "content-type": "application/json" }, body: JSON.stringify(body),
           }).catch(() => null);
           let r = await ask({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +b.rate || 1)) } });
           if (r?.status === 400 || r?.status === 422) r = (await ask({ text })) || r; // tenta com o modelo padrão da conta
           if (!r?.ok) {
+            await guard.take(1e9, "leo", -text.length); // o que falhou não conta no limite
             const why = r ? await elevenDetail(r, env) : "";
             console.log("elevenlabs", r?.status, why);
             return json({ error: `O Leandro não falou: ${leoWhy[r?.status] || (r ? "o ElevenLabs recusou o pedido" : "o ElevenLabs não respondeu")}.${r ? ` Código ${r.status}${why ? `, ${why}` : ""}` : ""}` }, 502);
