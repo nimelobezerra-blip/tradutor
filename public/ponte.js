@@ -32,7 +32,7 @@ window.PONTE = (() => {
     get guest() { return !!cfg().pw?.startsWith("c-"); },
     gcode: (c) => alias[c] || c,
     translate: (text, from, to, ctx) => api("translate", { text, from, to, ctx }),
-    voices: () => list ||= api("voices").then((l) => { P.note = ""; return l.map((v) => { const m = v.name.match(/^[a-z]{2,3}-[A-Z]{2}-(.+)-([^-]+)$/); return { ...v, type: (m?.[1] || "").replace("Chirp3-HD", "Chirp 3 HD"), short: m?.[2] || v.name }; }).sort((a, b) => /Chirp 3/.test(b.type) - /Chirp 3/.test(a.type) || a.type.localeCompare(b.type) || a.short.localeCompare(b.short)); }, (e) => { P.note = e.message; list = null; return []; }),
+    voices: () => list ||= api("voices").then((l) => { P.note = ""; return l.map((v) => { if (v.name === "leo") return { ...v, type: "", short: "Leo" }; const m = v.name.match(/^[a-z]{2,3}-[A-Z]{2}-(.+)-([^-]+)$/); return { ...v, type: (m?.[1] || "").replace("Chirp3-HD", "Chirp 3 HD"), short: m?.[2] || v.name }; }).sort((a, b) => !!b.langs - !!a.langs || /Chirp 3/.test(b.type) - /Chirp 3/.test(a.type) || a.type.localeCompare(b.type) || a.short.localeCompare(b.short)); }, (e) => { P.note = e.message; list = null; return []; }),
     stop() { player.pause(); done?.(); },
     async speak(text, voice, rate) {
       const { audio } = await api("tts", { text, voice, rate });

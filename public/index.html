@@ -298,7 +298,7 @@ const nm=v=>v.lang.replace('_','-').toLowerCase(),PT=window.PONTE;
 const CV=[['buttery','Aveludada'],['airy','Leve'],['glassy','Cristalina'],['rounded','Encorpada']];
 let gv=[];
 function catalog(code){
- const c=code.toLowerCase(),g=gv.filter(v=>v.lang===PT.gcode(code)).map(v=>({id:'g:'+v.name,name:v.short,kind:'Google '+v.type,g:v.gender}));
+ const c=code.toLowerCase(),g=gv.filter(v=>v.lang===PT.gcode(code)||v.langs?.includes(code.slice(0,2))).map(v=>({id:'g:'+v.name,name:v.short,kind:v.langs?'Voz sintética autorizada':'Google '+v.type,g:v.gender}));
  const d=voices().filter(v=>nm(v).slice(0,2)===c.slice(0,2)).sort((a,b)=>(nm(b)===c)-(nm(a)===c)||/google/i.test(b.name)-/google/i.test(a.name)).map(v=>({id:'d:'+v.voiceURI,name:v.name,kind:(/google/i.test(v.name)?'Google, neste navegador':'Deste aparelho')+', '+v.lang}));
  return[...g,...d,...(tts&&!PT?CV.map(([k,n])=>({id:'c:'+k,name:n,kind:'Voz da Claude'})):[])];
 }

@@ -13,6 +13,10 @@ const NAMES = { "pt-PT": "European Portuguese", "en-GB": "British English", "es-
 for (const k in LANGS) NAMES[k] = LANGS[k].en;
 // Vozes do Google aceitas nas ligações (Twilio)
 const PHONE_VOICES = ["Aoede", "Kore", "Leda", "Zephyr", "Charon", "Fenrir", "Orus", "Puck"];
+// Voz Leo: criada no ElevenLabs com autorização da pessoa. Só o dono do app usa, e não entra nas ligações.
+const LEO_LANGS = ["en", "ja", "zh", "de", "hi", "fr", "ko", "pt", "it", "es", "nl", "tr", "pl", "sv", "ro", "ar", "uk", "ru"];
+const hasLeo = (env) => !!(env.ELEVENLABS_API_KEY && env.VOZ_LEO_ID);
+const base64 = (buf) => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
 let voiceCache = null;
 const google = (env, path, body) => fetch(`${env.GOOGLE_BASE || "https://texttospeech.googleapis.com"}/v1/${path}`, { method: body ? "POST" : "GET", headers: { "x-goog-api-key": env.GOOGLE_TTS_KEY, "content-type": "application/json" }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(12000) });
 const other = (leg) => (leg === "me" ? "them" : "me");
@@ -65,16 +69,29 @@ export default {
       if (p[1] === "call" && !owner) return json({ error: "Ligações por telefone são só para o dono do app." }, 403);
 
       if (p[1] === "voices") { // catálogo completo e atual do Google
+        const leo = owner && hasLeo(env) ? [{ name: "leo", lang: "*", langs: LEO_LANGS, gender: "m" }] : [];
+        if (!env.GOOGLE_TTS_KEY && leo.length) return json(leo);
         if (!env.GOOGLE_TTS_KEY) return json({ error: "Falta configurar a GOOGLE_TTS_KEY no Cloudflare." }, 501);
         if (!voiceCache || Date.now() - voiceCache.t > 864e5) {
           const r = await google(env, "voices").catch(() => null);
           if (!r?.ok) return json({ error: "O Google recusou o catálogo de vozes. Confira a chave." }, 502);
           voiceCache = { t: Date.now(), list: ((await r.json()).voices || []).flatMap((v) => v.languageCodes.map((lang) => ({ name: v.name, lang, gender: v.ssmlGender === "FEMALE" ? "f" : v.ssmlGender === "MALE" ? "m" : "" }))) };
         }
-        return json(voiceCache.list);
+        return json([...leo, ...voiceCache.list]);
       }
       if (p[1] === "tts" && req.method === "POST") {
         const b = await req.json().catch(() => ({})), text = String(b.text || "").slice(0, 1200), name = String(b.voice || "");
+        if (name === "leo") {
+          if (!owner || !hasLeo(env)) return json({ error: "A voz Leo é só para o dono do app." }, 403);
+          if (!text) return json({ error: "Texto vazio." }, 400);
+          if (!(await guard.take(+env.MAX_LETRAS_LEO_DIA || 3000, "leo", text.length))) return json({ error: "Limite diário da voz Leo atingido." }, 429);
+          const r = await fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(env.VOZ_LEO_ID)}`, {
+            method: "POST", signal: AbortSignal.timeout(20000), headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "content-type": "application/json" },
+            body: JSON.stringify({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +b.rate || 1)) } }),
+          }).catch(() => null);
+          if (!r?.ok) { console.log("elevenlabs", r?.status); return json({ error: "O ElevenLabs não conseguiu gerar a voz Leo. Confira a chave e o código da voz." }, 502); }
+          return json({ audio: base64(await r.arrayBuffer()) });
+        }
         const lang = name.match(/^([a-z]{2,3}-[A-Z]{2})-[\w-]+$/)?.[1];
         if (!env.GOOGLE_TTS_KEY || !text || !lang) return json({ error: "Voz ou texto inválido." }, 400);
         if (!(await guard.take(+env.MAX_LETRAS_DIA || 30000, "chars", text.length))) return json({ error: "Limite diário de voz do Google atingido." }, 429);
