@@ -317,7 +317,7 @@ async function speak(text,code,pick=myPick(),fast=false,rate=S.rate||1){
   if(!v.ready)return tell('O Leandro ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.');
   if(!v.langs.includes(code.slice(0,2)))return tell(`O Leandro não fala ${lang(code)[1]}. Mostre o texto na tela.`);
   await PT.speak(text,'leo',rate,code,pick==='auto'?'':pick,fast);
- }catch(e){tell(e.message);if(e.status===429){tell(e.message+' Usando a voz do aparelho.');await onDevice(text,code)}}finally{busySpeaking--}
+ }catch(e){tell(e.message);if(e.status===429||e.status===502){tell(e.message+' Usando a voz do aparelho.');await onDevice(text,code)}}finally{busySpeaking--}
 }
 // botão de falar: um toque fala, outro toque para
 let air=null;

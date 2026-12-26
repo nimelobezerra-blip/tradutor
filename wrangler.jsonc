@@ -12,7 +12,7 @@
     "VOZ_LEANDRO_PT": "W2Fl2IxYiXuunRSHqwni",
     "VOZ_LEANDRO_EN": "oCKsE54rJt9TchZYcux9",
     // Letras por dia na voz do Leandro (ElevenLabs)
-    "MAX_LETRAS_LEO_DIA": "3000",
+    "MAX_LETRAS_LEO_DIA": "10000",
     // Ligações pela internet criadas por dia
     "MAX_LIGACOES_DIA": "30",
     // Letras por dia nas vozes do Google (30000 x 30 dias = 900 mil, abaixo da cota grátis mensal)

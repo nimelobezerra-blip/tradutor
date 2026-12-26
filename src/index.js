@@ -50,12 +50,14 @@ const sayWith = (env, guard, text, lang, pick, rate, format) => /^g:/.test(pick)
 async function leoSay(env, guard, text, lang, pick, rate, format = "mp3_44100_128") {
   if (leoMissing(env).length) return { error: "Falta na Cloudflare: " + leoMissing(env).join(" e "), status: 501 };
   if (!text) return { error: "Texto vazio.", status: 400 };
-  if (!(await guard.take(+env.MAX_LETRAS_LEO_DIA || 3000, "leo", text.length))) return { error: "Limite diário das vozes do ElevenLabs atingido.", status: 429 };
+  if (!(await guard.take(+env.MAX_LETRAS_LEO_DIA || 10000, "leo", text.length))) return { error: "Limite diário das vozes do ElevenLabs atingido.", status: 429 };
   const ask = (body) => fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(leoVoice(env, pick === "pt" || pick === "en" || /^e:/.test(pick) ? pick : lang))}?output_format=${format}`, {
     method: "POST", signal: AbortSignal.timeout(20000), headers: { "xi-api-key": clean(env.ELEVENLABS_API_KEY), "content-type": "application/json" }, body: JSON.stringify(body),
   }).catch(() => null);
   // áudio leve = fala simultânea: usa o modelo rápido, que também gasta menos
-  let r = await ask({ text, model_id: format.startsWith("mp3_22050") ? "eleven_flash_v2_5" : "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +rate || 1)) } });
+  const first = { text, model_id: format.startsWith("mp3_22050") ? "eleven_flash_v2_5" : "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +rate || 1)) } };
+  let r = await ask(first);
+  if (r?.status === 429 || r?.status >= 500) { await new Promise((ok) => setTimeout(ok, 900)); r = await ask(first); } // ocupado: tenta mais uma vez
   if (r?.status === 400 || r?.status === 422) r = (await ask({ text })) || r; // tenta com o modelo padrão da conta
   if (!r?.ok) {
     await guard.take(1e9, "leo", -text.length); // o que falhou não conta no limite
