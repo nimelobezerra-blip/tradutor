@@ -6,6 +6,12 @@ const NAMES = { "pt-BR": "Brazilian Portuguese", "en-US": "American English", "e
 const LEO_LANGS = ["en", "ja", "zh", "de", "hi", "fr", "ko", "pt", "it", "es", "nl", "tr", "pl", "sv", "ro", "ar", "uk", "ru"];
 const leoMissing = (env) => ["ELEVENLABS_API_KEY", "VOZ_LEO_ID"].filter((k) => !env[k]?.trim());
 const leoWhy = { 401: "a chave ELEVENLABS_API_KEY não foi aceita ou não tem permissão de Texto para fala", 402: "o plano do ElevenLabs não permite usar esta voz pelo site", 403: "a chave não tem permissão para usar esta voz", 404: "o código VOZ_LEO_ID não foi encontrado na conta desta chave", 422: "o código VOZ_LEO_ID não é válido", 429: "o ElevenLabs está ocupado ou sem créditos" };
+const clean = (v) => String(v || "").trim().replace(/^["']+|["']+$/g, "").trim(); // tira espaços e aspas coladas junto
+// Motivo que o ElevenLabs devolve, sem repetir chave nem código
+async function elevenDetail(r, env) {
+  const d = (await r.json().catch(() => ({}))).detail, m = Array.isArray(d) ? d[0]?.msg : typeof d === "string" ? d : [d?.status || d?.code, d?.message].filter(Boolean).join(": ");
+  return String(m || "").replaceAll(clean(env.ELEVENLABS_API_KEY), "[chave]").slice(0, 220);
+}
 const base64 = (buf) => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 const enc = new TextEncoder();
@@ -43,11 +49,16 @@ export default {
           if (leoMissing(env).length) return json({ error: "Falta na Cloudflare: " + leoMissing(env).join(" e ") }, 501);
           if (!text) return json({ error: "Texto vazio." }, 400);
           if (!(await guard.take(+env.MAX_LETRAS_LEO_DIA || 3000, "leo", text.length))) return json({ error: "Limite diário da voz do Leandro atingido." }, 429);
-          const r = await fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(env.VOZ_LEO_ID.trim())}`, {
-            method: "POST", signal: AbortSignal.timeout(20000), headers: { "xi-api-key": env.ELEVENLABS_API_KEY.trim(), "content-type": "application/json" },
-            body: JSON.stringify({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +b.rate || 1)) } }),
+          const ask = (body) => fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(clean(env.VOZ_LEO_ID))}`, {
+            method: "POST", signal: AbortSignal.timeout(20000), headers: { "xi-api-key": clean(env.ELEVENLABS_API_KEY), "content-type": "application/json" }, body: JSON.stringify(body),
           }).catch(() => null);
-          if (!r?.ok) { console.log("elevenlabs", r?.status); return json({ error: "O Leandro não falou: " + (leoWhy[r?.status] || "o ElevenLabs não respondeu") + "." }, 502); }
+          let r = await ask({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +b.rate || 1)) } });
+          if (r?.status === 400 || r?.status === 422) r = (await ask({ text })) || r; // tenta com o modelo padrão da conta
+          if (!r?.ok) {
+            const why = r ? await elevenDetail(r, env) : "";
+            console.log("elevenlabs", r?.status, why);
+            return json({ error: `O Leandro não falou: ${leoWhy[r?.status] || (r ? "o ElevenLabs recusou o pedido" : "o ElevenLabs não respondeu")}.${r ? ` Código ${r.status}${why ? `, ${why}` : ""}` : ""}` }, 502);
+          }
           return json({ audio: base64(await r.arrayBuffer()) });
         }
         return json({ error: "Voz não encontrada." }, 400);
