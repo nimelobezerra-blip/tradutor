@@ -33,9 +33,9 @@ window.PONTE = (() => {
     translate: (text, from, to, ctx) => api("translate", { text, from, to, ctx }),
     voices: () => list ||= api("voices").then((l) => { P.note = ""; if (!l[0]?.ready) list = null; return l; }, (e) => { P.note = e.message; list = null; return []; }),
     stop() { player.pause(); done?.(); },
-    async speak(text, voice, rate) {
-      const key = rate + "|" + text; // repetir o mesmo texto não gasta créditos de novo
-      const audio = cache.get(key) || (await api("tts", { text, voice, rate })).audio;
+    async speak(text, voice, rate, lang) {
+      const key = rate + "|" + lang + "|" + text; // repetir o mesmo texto não gasta créditos de novo
+      const audio = cache.get(key) || (await api("tts", { text, voice, rate, lang })).audio;
       cache.set(key, audio); if (cache.size > 40) cache.delete(cache.keys().next().value);
       P.stop();
       await new Promise((ok, fail) => { done = ok; player.onended = player.onerror = ok; player.src = "data:audio/mp3;base64," + audio; player.play().catch((e) => e.name === "AbortError" ? ok() : fail(Error(e.name === "NotAllowedError" ? "O navegador bloqueou o som. Toque em Ouvir." : "O navegador não conseguiu tocar o áudio."))); });

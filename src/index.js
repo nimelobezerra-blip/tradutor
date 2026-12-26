@@ -4,8 +4,10 @@ import { DurableObject } from "cloudflare:workers";
 const NAMES = { "pt-BR": "Brazilian Portuguese", "en-US": "American English", "es-ES": "European Spanish", "fr-FR": "French", "de-DE": "German", "it-IT": "Italian", "pt-PT": "European Portuguese", "en-GB": "British English", "es-MX": "Mexican Spanish", "nl-NL": "Dutch", "pl-PL": "Polish", "ro-RO": "Romanian", "sv-SE": "Swedish", "uk-UA": "Ukrainian", "ru-RU": "Russian", "tr-TR": "Turkish", "ar-SA": "Arabic", "he-IL": "Hebrew", "hi-IN": "Hindi", "bn-BD": "Bengali", "ne-NP": "Nepali", "zh-CN": "Simplified Chinese (Mandarin)", "ja-JP": "Japanese", "ko-KR": "Korean" };
 // Dublador Leandro (código interno "leo"): criada no ElevenLabs com autorização da pessoa. Só o dono do app usa.
 const LEO_LANGS = ["en", "ja", "zh", "de", "hi", "fr", "ko", "pt", "it", "es", "nl", "tr", "pl", "sv", "ro", "ar", "uk", "ru"];
-const leoMissing = (env) => ["ELEVENLABS_API_KEY", "VOZ_LEO_ID"].filter((k) => !env[k]?.trim());
-const leoWhy = { 401: "a chave ELEVENLABS_API_KEY não foi aceita ou não tem permissão de Texto para fala", 402: "o plano do ElevenLabs não permite usar esta voz pelo site", 403: "a chave não tem permissão para usar esta voz", 404: "o código VOZ_LEO_ID não foi encontrado na conta desta chave", 422: "o código VOZ_LEO_ID não é válido", 429: "o ElevenLabs está ocupado ou sem créditos" };
+// Duas vozes do Leandro: a de inglês e a clonada, usada em português e nos outros idiomas
+const leoVoice = (env, lang) => clean((String(lang).startsWith("en") && env.VOZ_LEANDRO_EN) || env.VOZ_LEANDRO_PT || env.VOZ_LEO_ID);
+const leoMissing = (env) => [...(clean(env.ELEVENLABS_API_KEY) ? [] : ["ELEVENLABS_API_KEY"]), ...(leoVoice(env, "pt") ? [] : ["VOZ_LEANDRO_PT"])];
+const leoWhy = { 401: "a chave ELEVENLABS_API_KEY não foi aceita ou não tem permissão de Texto para fala", 402: "o plano do ElevenLabs não permite usar esta voz pelo site", 403: "a chave não tem permissão para usar esta voz", 404: "esta chave é de uma conta do ElevenLabs que não tem a voz do Leandro", 422: "o código da voz não é válido", 429: "o ElevenLabs está ocupado ou sem créditos" };
 const clean = (v) => String(v || "").trim().replace(/^["']+|["']+$/g, "").trim(); // tira espaços e aspas coladas junto
 // Motivo que o ElevenLabs devolve, sem repetir chave nem código
 async function elevenDetail(r, env) {
@@ -49,7 +51,7 @@ export default {
           if (leoMissing(env).length) return json({ error: "Falta na Cloudflare: " + leoMissing(env).join(" e ") }, 501);
           if (!text) return json({ error: "Texto vazio." }, 400);
           if (!(await guard.take(+env.MAX_LETRAS_LEO_DIA || 3000, "leo", text.length))) return json({ error: "Limite diário da voz do Leandro atingido." }, 429);
-          const ask = (body) => fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(clean(env.VOZ_LEO_ID))}`, {
+          const ask = (body) => fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(leoVoice(env, b.lang))}`, {
             method: "POST", signal: AbortSignal.timeout(20000), headers: { "xi-api-key": clean(env.ELEVENLABS_API_KEY), "content-type": "application/json" }, body: JSON.stringify(body),
           }).catch(() => null);
           let r = await ask({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +b.rate || 1)) } });

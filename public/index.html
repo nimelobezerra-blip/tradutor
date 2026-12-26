@@ -318,7 +318,7 @@ async function speak(text,code){
   if(!v)return tell(PT.note||'Não consegui carregar a voz do Leandro.');
   if(!v.ready)return tell('O Leandro ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.');
   if(!v.langs.includes(code.slice(0,2)))return tell(`O Leandro não fala ${lang(code)[1]}. Mostre o texto na tela.`);
-  await PT.speak(text,'leo',S.rate||1);
+  await PT.speak(text,'leo',S.rate||1,code);
  }catch(e){tell(e.message)}finally{busySpeaking--}
 }
 // botão de falar: um toque fala, outro toque para

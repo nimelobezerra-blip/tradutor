@@ -8,6 +8,9 @@
   "durable_objects": { "bindings": [{ "name": "CALLS", "class_name": "Call" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Call"] }],
   "vars": {
+    // Vozes do Leandro no ElevenLabs. Só funcionam com a chave da conta, que fica em Secret
+    "VOZ_LEANDRO_PT": "W2Fl2IxYiXuunRSHqwni",
+    "VOZ_LEANDRO_EN": "oCKsE54rJt9TchZYcux9",
     // Letras por dia na voz do Leandro (ElevenLabs)
     "MAX_LETRAS_LEO_DIA": "3000",
     "MAX_TRADUCOES_DIA": "3000"

@@ -12,13 +12,12 @@ A versão com ligações por telefone ficou guardada na branch `com-ligacao`, e 
 |---|---|
 | `SENHA` | Obrigatória. Senha do app, 10 ou mais caracteres |
 | `ELEVENLABS_API_KEY` | Voz do Leandro: chave com permissão de Texto para fala |
-| `VOZ_LEO_ID` | Voz do Leandro: o Voice ID no ElevenLabs |
 | `ANTHROPIC_API_KEY` | Opcional. Tradução com a Claude, melhor que a padrão |
 
 Cada envio para a `main` publica de novo. **Nunca grave chaves nem áudios neste repositório: ele é público.**
 
 ## Dublador Leandro
-Voz sintética criada com autorização da pessoa. Guarde essa autorização por escrito. Com os dois Secrets gravados, ela fala todas as traduções. É a única voz do app. Se faltar algo, o botão **Voz** diz o nome do que falta. Só aparece para quem entra com a `SENHA`; convidados usam o tradutor só com texto. Para retirá-la, apague a voz no ElevenLabs e os dois Secrets.
+Voz sintética criada com autorização da pessoa. Guarde essa autorização por escrito. São duas vozes, uma para inglês e outra para português e os demais idiomas, com os códigos em `VOZ_LEANDRO_EN` e `VOZ_LEANDRO_PT`, no `wrangler.jsonc`. Com a `ELEVENLABS_API_KEY` gravada, ela fala todas as traduções. É a única voz do app. Se faltar algo, o botão **Voz** diz o nome do que falta. Só aparece para quem entra com a `SENHA`; convidados usam o tradutor só com texto. Para retirá-la, apague as vozes no ElevenLabs e a chave.
 
 ## Dublagem
 Escreva até 1000 letras, escolha o idioma e o Leandro fala. Se os idiomas forem diferentes, o texto é traduzido antes. Só para quem entra com a `SENHA`.
