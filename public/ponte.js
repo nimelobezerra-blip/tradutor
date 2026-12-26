@@ -35,6 +35,7 @@ window.PONTE = (() => {
     note: "",
     get guest() { return !!cfg().pw?.startsWith("c-"); },
     translate: (text, from, to, ctx) => api("translate", { text, from, to, ctx }),
+    listen: (audio, lang, ctx) => api("ouvir", { audio, lang, ctx }),
     voices: () => list ||= api("voices").then((l) => { P.note = ""; if (!l[0]?.ready) list = null; return l; }, (e) => { P.note = e.message; list = null; return []; }),
     stop() { player.pause(); done?.(); },
     async speak(text, voice, rate, lang, pick) {

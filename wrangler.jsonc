@@ -17,6 +17,8 @@
     "MAX_LIGACOES_DIA": "30",
     // Letras por dia nas vozes do Google (30000 x 30 dias = 900 mil, abaixo da cota grátis mensal)
     "MAX_LETRAS_DIA": "30000",
+    // Minutos de fala transcritos por dia (a cota grátis da Cloudflare dá cerca de 210, dividida com a tradução)
+    "MAX_MINUTOS_OUVIR": "150",
     "MAX_TRADUCOES_DIA": "3000"
   }
 }

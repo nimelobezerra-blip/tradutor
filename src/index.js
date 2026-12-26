@@ -110,6 +110,19 @@ export default {
         await stub("sala:" + id).open({ key, langs: { dono: b.me, convidado: b.them }, pick: okPick(String(b.pick || "")), rate: +b.rate || 1 });
         return json({ id, key });
       }
+      if (p[1] === "ouvir" && req.method === "POST") { // transcreve um trecho de fala (WAV 16 kHz em base64)
+        const b = await req.json().catch(() => ({})), audio = String(b.audio || ""), secs = Math.ceil(audio.length * 0.75 / 32000);
+        if (!NAMES[b.lang] || !/^UklGR/.test(audio) || secs > 32) return json({ error: "Áudio inválido." }, 400);
+        if (!env.AI) return json({ error: "Falta a ligação AI na Cloudflare." }, 501);
+        if (!(await guard.take((+env.MAX_MINUTOS_OUVIR || 150) * 60, "ouvir", secs))) return json({ error: "Limite diário de transcrição atingido." }, 429);
+        const ctx = String(b.ctx || "").slice(-200);
+        try {
+          const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio, task: "transcribe", language: b.lang.slice(0, 2), vad_filter: true, condition_on_previous_text: false, ...(ctx ? { initial_prompt: ctx } : {}) });
+          const t = String(r?.text || "").replace(/\s+/g, " ").trim();
+          // frases que o modelo inventa quando só há ruído
+          return json({ text: /amara\.org|legendas? (pela|por)|subtitles? by|thanks for watching|inscreva-se no canal/i.test(t) || !/[\p{L}\p{N}]/u.test(t) ? "" : t });
+        } catch (e) { console.log("ouvir", e.message); await guard.take(1e9, "ouvir", -secs); return json({ error: "Não consegui transcrever agora." }, 502); }
+      }
       if (p[1] === "translate" && req.method === "POST") {
         const b = await req.json().catch(() => ({})), text = String(b.text || "").trim().slice(0, 1500);
         if (!text || !NAMES[b.from] || !NAMES[b.to]) return json({ error: "Texto ou idioma inválido." }, 400);
