@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tradutor com Ouvir</title>
-<meta name="claude:search" content="Tradutor de voz em tempo real para duas pessoas, com escolha de vozes, botão Ouvir em cada texto e histórico no aparelho.">
+<meta name="claude:search" content="Tradutor de voz em tempo real para duas pessoas, com a voz de um dublador, botão Ouvir em cada texto e histórico no aparelho.">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
 <style>
@@ -60,7 +60,7 @@ header h2{font-size:20px;margin:0 auto 0 4px}
 </style>
 <div id="home">
 <div><h1>Tradutor com voz</h1><claude-share></claude-share></div>
-<div class="now"><p id="pairNow"></p><span class="acts"><button class="ico on" id="histB">Histórico</button><button class="ico voxb on" id="voxHome">Vozes</button></span></div>
+<div class="now"><p id="pairNow"></p><span class="acts"><button class="ico on" id="histB">Histórico</button><button class="ico voxb on" id="voxHome">Voz</button></span></div>
 <div class="langs" role="group" aria-label="Idiomas">
 <button data-pair="pt-BR,en-US"><b>Português</b><span>Eu falo português, a outra pessoa fala inglês</span></button>
 <button data-pair="en-US,pt-BR"><b>Inglês</b><span>Eu falo inglês, a outra pessoa fala português</span></button></div>
@@ -70,7 +70,7 @@ header h2{font-size:20px;margin:0 auto 0 4px}
 <header>
 <button class="ico" id="back" aria-label="Voltar ao início" title="Voltar"></button><h2 id="name"></h2>
 <button class="ico" id="voice" aria-label="Ler as traduções em voz alta" title="Voz"></button>
-<button class="ico voxb" id="voxView" aria-label="Escolher as vozes" title="Vozes"></button>
+<button class="ico voxb" id="voxView" aria-label="Voz do Leandro" title="Voz do Leandro"></button>
 <button class="ico" id="flip" aria-label="Virar a metade de cima para quem está à sua frente" title="Virar"></button>
 <button class="ico" id="copy" aria-label="Copiar a conversa" title="Copiar"></button><button class="ico" id="wipe" aria-label="Apagar a conversa" title="Apagar"></button>
 </header>
@@ -153,13 +153,8 @@ select option{color:#191521;background:#fff}
 dialog{border:0;padding:0;width:min(560px,calc(100vw - 20px));height:min(720px,calc(100dvh - 20px));border-radius:28px;background:var(--bar);color:var(--ink);overflow:hidden}
 dialog[open]{display:flex;flex-direction:column;animation:rise .4s cubic-bezier(.2,.9,.3,1)}dialog::backdrop{background:#0009}
 #vox>div{padding:0 18px}#vox .top{display:flex;align-items:center;padding:14px 10px 8px 20px}#vox h2{margin:0 auto 0 0;font-size:24px}
-.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tabs button{min-height:76px;border-radius:18px;line-height:1.2;transition:.2s;background:var(--soft)}
-.tabs [aria-pressed=true]:first-child{background:var(--th);color:var(--on-th)}.tabs [aria-pressed=true]:last-child{background:var(--me);color:#fff}
-.find{display:flex;gap:8px;padding-top:10px!important}.find input{flex:1;background:var(--soft);padding:0 14px}.find select{background:var(--soft);align-self:auto;flex:0 1 42%}
-#vlist{flex:1;min-height:0;overflow-y:auto;padding:10px 18px!important}
-.v{display:flex;gap:8px;align-items:center;border-radius:16px;transition:background .2s}.v .pick{flex:1;text-align:left;padding:8px 14px;min-height:56px;line-height:1.25;overflow-wrap:anywhere}.v small{display:block;font-weight:400;font-size:14px;opacity:.75}
-.v.sel{background:var(--live);color:#191521}.v:not(.sel):hover{background:var(--soft)}
-.v.off{opacity:.6}.v.off button{cursor:default}.play{min-height:44px}#vox .rate{display:flex;align-items:center;gap:12px;padding:10px 18px 16px;font-weight:500}.rate input{flex:1;accent-color:var(--me);min-height:44px}
+.tries{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px 18px!important}.tries p{margin:0;font-size:18px;font-weight:500}.say:disabled{opacity:.45;cursor:default}#vox{height:fit-content}.novoice :is(.say,.dub,#voxHome,#voxView,#voice){display:none}
+#vox .rate{display:flex;align-items:center;gap:12px;padding:10px 18px 16px;font-weight:500}.rate input{flex:1;accent-color:var(--me);min-height:44px}
 #vnote{margin:0;padding:8px 18px 0;font-size:14px}
 </style>
 <style>
@@ -173,11 +168,10 @@ dialog[open]{display:flex;flex-direction:column;animation:rise .4s cubic-bezier(
 <dialog id="hist" aria-labelledby="hT"><div class="top"><h2 id="hT">Histórico</h2><button id="hX">Fechar</button></div>
 <div class="find"><input id="hq" type="search" placeholder="Buscar nas conversas" aria-label="Buscar nas conversas"></div><div id="hlist"></div>
 <div class="rate"><label><input type="checkbox" id="hOn">Guardar conversas neste aparelho</label><button id="hNew">Nova conversa</button><button id="hAll">Apagar tudo</button></div></dialog>
-<dialog id="vox" aria-labelledby="voxT"><div class="top"><h2 id="voxT">Vozes</h2><button id="voxX">Fechar</button></div>
-<div class="tabs"><button id="vThem"></button><button id="vMe"></button></div>
-<div class="find"><input id="vq" type="search" placeholder="Buscar voz" aria-label="Buscar voz"><select id="vg" aria-label="Tipo de voz"></select></div>
-<p id="vnote" role="status"></p><div id="vlist"></div>
-<div class="rate"><label for="vr">Velocidade</label><input id="vr" type="range" min="0.7" max="1.4" step="0.05"><output id="vro"></output></div></dialog>
+<dialog id="vox" aria-labelledby="voxT"><div class="top"><h2 id="voxT">Leandro</h2><button id="voxX">Fechar</button></div>
+<p id="vnote" role="status"></p>
+<div class="tries"><p>Em português</p><button class="say" data-try="pt-BR" data-say="Olá, eu sou a voz do seu tradutor.">Ouvir</button><p>Em inglês</p><button class="say" data-try="en-US" data-say="Hello, I am the voice of your translator.">Ouvir</button></div>
+<div class="rate"><label for="vr">Velocidade</label><input id="vr" type="range" min="0.7" max="1.2" step="0.05"><output id="vro"></output></div></dialog>
 <script src="/ponte.js"></script>
 <script>{
 const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -215,11 +209,10 @@ let items=load(ses,'trad.items',[]),nid=items.reduce((a,x)=>Math.max(a,x.id),0),
 const say=t=>{$('say').textContent=t};
 
 /* capacidades */
-let dict=null,tts=null,dictReady=false;const badDict=new Set();let srDead=false;
+let dict=null,dictReady=false;const badDict=new Set();let srDead=false;
 const use=n=>window.claude?.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 const sampleP=use('sample');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-use('tts').then(t=>tts=t);
 use('dictation').then(d=>{dict=d;dictReady=true;if(d){
  d.onPartial(e=>dictSess&&partial(dictSess,e.text));
  d.onFinal(e=>dictSess&&heard(dictSess,e.text));
@@ -297,34 +290,21 @@ ${ctx?`\nEarlier in the conversation, for context only:\n<context>\n${ctx}\n</co
 }
 function retry(x){x.err=false;x.done='';draw(x);return pump(x)}
 
-/* voz: aparelho (d:), Claude (c:) e, no site próprio, catálogo do Google (g:) */
-const voices=()=>window.speechSynthesis?.getVoices()||[];voices();
-const nm=v=>v.lang.replace('_','-').toLowerCase(),PT=window.PONTE;
-const CV=[['buttery','Aveludada'],['airy','Leve'],['glassy','Cristalina'],['rounded','Encorpada']];
-let gv=[];
-function catalog(code){
- const c=code.toLowerCase(),g=gv.filter(v=>v.lang===PT.gcode(code)||v.langs?.includes(code.slice(0,2))).map(v=>({id:'g:'+v.name,name:v.short,kind:v.langs?(v.ready?'Dublador, voz sintética autorizada':'Dublador, falta na Cloudflare: '+(v.missing||[]).join(' e ')):'Google '+v.type,g:v.gender,off:v.ready===false}));
- const d=voices().filter(v=>nm(v).slice(0,2)===c.slice(0,2)).sort((a,b)=>(nm(b)===c)-(nm(a)===c)||/google/i.test(b.name)-/google/i.test(a.name)).map(v=>({id:'d:'+v.voiceURI,name:v.name,kind:(/google/i.test(v.name)?'Google, neste navegador':'Deste aparelho')+', '+v.lang}));
- return[...g,...d,...(tts&&!PT?CV.map(([k,n])=>({id:'c:'+k,name:n,kind:'Voz da Claude'})):[])];
-}
-let run=0;
-function shut(){run++;try{window.speechSynthesis?.cancel()}catch{}try{tts?.stop()}catch{}PT?.stop()}
-function device(text,code,uri){
- const vs=voices(),c=code.toLowerCase(),goog=v=>/google/i.test(v.name);
- const ex=vs.filter(v=>nm(v)===c),any=vs.filter(v=>nm(v).slice(0,2)===c.slice(0,2));
- const v=uri&&vs.find(v=>v.voiceURI===uri)||ex.find(goog)||ex[0]||any.find(goog)||any[0];if(!v)return null;
- return new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=S.rate||1;u.onend=u.onerror=r;setTimeout(r,4000+text.length*170);speechSynthesis.speak(u);speak.u=u});
-}
-async function speak(text,code,id=S.vox?.[code]){
- if(!text)return;busySpeaking++;
+/* voz: só o dublador Leandro */
+const PT=window.PONTE;let leo=null,run=0;
+document.body.classList.toggle('novoice',!!PT.guest);
+const getLeo=async()=>{if(!leo?.ready)leo=(await PT.voices())[0]||null;return leo};
+function shut(){run++;PT.stop()}
+const tell=t=>{say(t);if($('vox').open)$('vnote').textContent=t};
+async function speak(text,code){
+ if(!text||PT.guest)return;busySpeaking++;
  try{
-  if(id?.startsWith('c:')&&tts)try{return await tts.speak(text.slice(0,1900),{voice:id.slice(2),rate:S.rate||1})}catch(e){if(/viewer_stopped|stopped/.test(e?.code))return}
-  if(PT&&!id?.startsWith('d:')){const leo=gv.find(v=>v.langs&&v.ready&&v.langs.includes(code.slice(0,2)));const g=id?.startsWith('g:')?id.slice(2):(leo||gv.find(v=>v.lang===PT.gcode(code)&&/Chirp/.test(v.type))||gv.find(v=>v.lang===PT.gcode(code)))?.name;
-   if(g)try{return await PT.speak(text,g,S.rate||1)}catch(e){say(e.message);if($('vox').open)$('vnote').textContent=e.message;if(g==='leo')return}}
-  const p=device(text,code,id?.startsWith('d:')?id.slice(2):null);if(p)return await p;
-  if(tts)return await Promise.resolve(tts.speak(text.slice(0,1900),{rate:S.rate||1})).catch(()=>{});
-  say(`Este aparelho não tem voz em ${lang(code)[1]}. Mostre o texto na tela.`);
- }finally{busySpeaking--}
+  const v=await getLeo();
+  if(!v)return tell(PT.note||'Não consegui carregar a voz do Leandro.');
+  if(!v.ready)return tell('O Leandro ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.');
+  if(!v.langs.includes(code.slice(0,2)))return tell(`O Leandro não fala ${lang(code)[1]}. Mostre o texto na tela.`);
+  await PT.speak(text,'leo',S.rate||1);
+ }catch(e){tell(e.message)}finally{busySpeaking--}
 }
 // botão de falar: um toque fala, outro toque para
 let air=null;
@@ -363,32 +343,17 @@ $('histB').onclick=()=>{$('hist').showModal();shelf()};$('hX').onclick=()=>$('hi
 $('hNew').onclick=()=>{blank();$('hist').close();say('Conversa nova. A anterior ficou no histórico.')};
 $('hAll').onclick=()=>{if($('hAll').textContent!=='Confirmar')return void($('hAll').textContent='Confirmar');setHist([]);blank();shelf()};
 $('hOn').onchange=()=>{S.nohist=!$('hOn').checked;save(loc,'trad.cfg',S);if(!S.nohist)keep();shelf()};
-/* painel de vozes */
-let vs='them';
-function panel(){
- const code=S[vs],all=catalog(code),q=$('vq').value.trim().toLowerCase(),k=$('vg').value,kinds=[...new Set(all.map(v=>v.kind.split(',')[0]))];
- $('vThem').textContent='Para a outra pessoa: '+lang(S.them)[1];$('vMe').textContent='Para você: '+lang(S.me)[1];
- $('vThem').setAttribute('aria-pressed',vs==='them');$('vMe').setAttribute('aria-pressed',vs==='me');
- const opts=[['','Todas'],...(all.some(v=>v.g)?[['f','Femininas'],['m','Masculinas']]:[]),...kinds.map(x=>[x,x])];
- $('vg').replaceChildren(...opts.map(([v,t])=>new Option(t,v,false,v===k)));if($('vg').value!==k)$('vg').value='';
- const list=all.filter(v=>(!q||(v.name+' '+v.kind).toLowerCase().includes(q))&&(!$('vg').value||v.g===k||v.kind.split(',')[0]===k)),sel=S.vox?.[code]||'';
- $('vnote').textContent=PT?.note||(all.some(v=>/Google/.test(v.kind))||PT?`${list.length} de ${all.length} vozes`:`${list.length} de ${all.length} vozes. As vozes do Google aparecem aqui no Chrome do computador.`);
- $('vlist').replaceChildren(...[{id:'',name:'Automática',kind:gv.some(v=>v.langs&&v.ready)?'Usa a voz do Leandro':'O app escolhe a melhor disponível'},...list].map(v=>{
-  const d=document.createElement('div'),b=document.createElement('button'),m=document.createElement('small'),p=document.createElement('button');
-  d.className='v'+(v.id===sel?' sel':'');b.className='pick';b.setAttribute('aria-pressed',v.id===sel);b.textContent=v.name;m.textContent=v.kind+(v.g?v.g==='f'?', feminina':', masculina':'');b.append(m);
-  p.className='play';p.textContent='Ouvir';p.setAttribute('aria-label','Ouvir '+v.name);
-  b.onclick=()=>{S.vox={...S.vox,[code]:v.id};save(loc,'trad.cfg',S);const t=$('vlist').scrollTop;panel();$('vlist').scrollTop=t};
-  p.onclick=()=>{shut();speak(lang(code)[3].replace(/[“”«»「」]/g,''),code,v.id)};
-  if(v.off){b.disabled=p.disabled=true;d.classList.add('off')}
-  d.append(b,p);return d}));
- $('vr').value=S.rate||1;$('vro').textContent=(+(S.rate||1)).toFixed(2).replace('.',',')+'×';
+/* painel da voz */
+async function openVox(){
+ if(cur)end(cur);$('vox').showModal();$('vr').value=S.rate||1;$('vro').textContent=(+(S.rate||1)).toFixed(2).replace('.',',')+'×';
+ $('vnote').textContent='Verificando a voz…';const v=await getLeo();
+ $('vnote').textContent=!v?PT.note||'Não consegui carregar a voz do Leandro.':v.ready?'Voz sintética autorizada. Fala todas as traduções.':'Ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.';
+ document.querySelectorAll('[data-try]').forEach(b=>b.disabled=!v?.ready);
 }
-const openVox=async()=>{if(cur)end(cur);$('vox').showModal();panel();if(PT&&!gv.length){$('vnote').textContent='Carregando o catálogo do Google…';gv=await PT.voices();panel()}};
 $('voxHome').onclick=$('voxView').onclick=openVox;$('voxX').onclick=()=>$('vox').close();$('vox').onclose=shut;
-$('vThem').onclick=()=>{vs='them';panel()};$('vMe').onclick=()=>{vs='me';panel()};$('vq').oninput=$('vg').onchange=()=>panel();
+document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>play(b,b.dataset.say,b.dataset.try));
 $('vr').oninput=()=>{S.rate=+$('vr').value;$('vro').textContent=S.rate.toFixed(2).replace('.',',')+'×';save(loc,'trad.cfg',S)};
-try{speechSynthesis.addEventListener('voiceschanged',()=>$('vox').open&&panel())}catch{}
-PT?.voices().then(v=>gv=v);
+PT.voices().then(v=>leo=v[0]||null);
 
 /* escuta */
 function partial(s,t){if(s.dead||s.deaf)return;const x=itemFor(s,t);if(!x)return;x.part=t;draw(x);pump(x);quiet(s)}

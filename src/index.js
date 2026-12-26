@@ -7,8 +7,6 @@ const LEO_LANGS = ["en", "ja", "zh", "de", "hi", "fr", "ko", "pt", "it", "es", "
 const leoMissing = (env) => ["ELEVENLABS_API_KEY", "VOZ_LEO_ID"].filter((k) => !env[k]?.trim());
 const leoWhy = { 401: "a chave ELEVENLABS_API_KEY não foi aceita ou não tem permissão de Texto para fala", 402: "o plano do ElevenLabs não permite usar esta voz pelo site", 403: "a chave não tem permissão para usar esta voz", 404: "o código VOZ_LEO_ID não foi encontrado na conta desta chave", 422: "o código VOZ_LEO_ID não é válido", 429: "o ElevenLabs está ocupado ou sem créditos" };
 const base64 = (buf) => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
-let voiceCache = null;
-const google = (env, path, body) => fetch(`${env.GOOGLE_BASE || "https://texttospeech.googleapis.com"}/v1/${path}`, { method: body ? "POST" : "GET", headers: { "x-goog-api-key": env.GOOGLE_TTS_KEY, "content-type": "application/json" }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(12000) });
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 const enc = new TextEncoder();
 
@@ -37,17 +35,7 @@ export default {
       if (!owner && !(await same(pw, await invite(env)))) { if (pw) await door.wrong(); return json({ error: "Senha errada." }, 401); }
       if (p[1] === "convite") return owner ? json({ link: `https://${u.host}/#convite=${await invite(env)}` }) : json({ error: "Só o dono pode convidar." }, 403);
 
-      if (p[1] === "voices") { // catálogo completo e atual do Google
-        const leo = owner ? [{ name: "leo", lang: "*", langs: LEO_LANGS, gender: "m", ready: !leoMissing(env).length, missing: leoMissing(env) }] : [];
-        if (!env.GOOGLE_TTS_KEY && leo.length) return json(leo);
-        if (!env.GOOGLE_TTS_KEY) return json({ error: "Falta configurar a GOOGLE_TTS_KEY no Cloudflare." }, 501);
-        if (!voiceCache || Date.now() - voiceCache.t > 864e5) {
-          const r = await google(env, "voices").catch(() => null);
-          if (!r?.ok) return json({ error: "O Google recusou o catálogo de vozes. Confira a chave." }, 502);
-          voiceCache = { t: Date.now(), list: ((await r.json()).voices || []).flatMap((v) => v.languageCodes.map((lang) => ({ name: v.name, lang, gender: v.ssmlGender === "FEMALE" ? "f" : v.ssmlGender === "MALE" ? "m" : "" }))) };
-        }
-        return json([...leo, ...voiceCache.list]);
-      }
+      if (p[1] === "voices") return json(owner ? [{ name: "leo", langs: LEO_LANGS, ready: !leoMissing(env).length, missing: leoMissing(env) }] : []);
       if (p[1] === "tts" && req.method === "POST") {
         const b = await req.json().catch(() => ({})), text = String(b.text || "").slice(0, 1200), name = String(b.voice || "");
         if (name === "leo") {
@@ -62,13 +50,7 @@ export default {
           if (!r?.ok) { console.log("elevenlabs", r?.status); return json({ error: "O Leandro não falou: " + (leoWhy[r?.status] || "o ElevenLabs não respondeu") + "." }, 502); }
           return json({ audio: base64(await r.arrayBuffer()) });
         }
-        const lang = name.match(/^([a-z]{2,3}-[A-Z]{2})-[\w-]+$/)?.[1];
-        if (!env.GOOGLE_TTS_KEY || !text || !lang) return json({ error: "Voz ou texto inválido." }, 400);
-        if (!(await guard.take(+env.MAX_LETRAS_DIA || 30000, "chars", text.length))) return json({ error: "Limite diário de voz do Google atingido." }, 429);
-        const audioConfig = { audioEncoding: "MP3", speakingRate: Math.min(1.4, Math.max(0.7, +b.rate || 1)) };
-        const r = await google(env, "text:synthesize", { input: { text }, voice: { languageCode: lang, name }, audioConfig }).catch(() => null);
-        if (!r?.ok) { console.log("google", r?.status); return json({ error: "O Google não conseguiu gerar esta voz. Escolha outra." }, 502); }
-        return json({ audio: (await r.json()).audioContent });
+        return json({ error: "Voz não encontrada." }, 400);
       }
       if (p[1] === "translate" && req.method === "POST") {
         const b = await req.json().catch(() => ({})), text = String(b.text || "").trim().slice(0, 1500);

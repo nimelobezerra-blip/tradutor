@@ -8,8 +8,6 @@
   "durable_objects": { "bindings": [{ "name": "CALLS", "class_name": "Call" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Call"] }],
   "vars": {
-    // Letras por dia na voz do Google (30000 x 30 dias = 900 mil, abaixo da cota grátis mensal)
-    "MAX_LETRAS_DIA": "30000",
     // Letras por dia na voz do Leandro (ElevenLabs)
     "MAX_LETRAS_LEO_DIA": "3000",
     "MAX_TRADUCOES_DIA": "3000"
