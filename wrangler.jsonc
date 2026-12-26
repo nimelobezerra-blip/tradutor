@@ -13,6 +13,8 @@
     "VOZ_LEANDRO_EN": "oCKsE54rJt9TchZYcux9",
     // Letras por dia na voz do Leandro (ElevenLabs)
     "MAX_LETRAS_LEO_DIA": "3000",
+    // Ligações pela internet criadas por dia
+    "MAX_LIGACOES_DIA": "30",
     "MAX_TRADUCOES_DIA": "3000"
   }
 }

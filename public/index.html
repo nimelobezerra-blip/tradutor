@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tradutor com Ouvir</title>
+<title>Tradutor com voz</title>
 <meta name="claude:search" content="Tradutor de voz em tempo real para duas pessoas, com a voz de um dublador, botão Ouvir em cada texto e histórico no aparelho.">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
@@ -32,7 +32,7 @@ button{cursor:pointer;background:none;padding:0 14px;font-weight:500}
 .langs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .langs button{min-height:84px;padding:12px 14px;border-radius:22px;text-align:left;line-height:1.25;background:var(--soft);transition:background .25s,transform .15s}.langs button:active{transform:scale(.97)}
 .langs b{display:block;font-size:19px}.langs span{font-size:14px;font-weight:400}.langs [aria-pressed=true]{background:var(--live);color:#191521}
-.novoice .boxes{grid-template-columns:minmax(0,1fr)!important}.novoice #mDub{display:none}.boxes{flex:1;display:grid;gap:18px;grid-auto-rows:minmax(210px,1fr);max-height:640px}
+.novoice .boxes{grid-template-columns:minmax(0,1fr)!important}.novoice #mTel{display:none}.boxes{flex:1;display:grid;gap:18px;grid-auto-rows:minmax(210px,1fr);max-height:640px}
 .box{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;padding:22px;border-radius:32px;overflow:hidden;font-weight:400;font-size:17px;line-height:1.35;transition:transform .18s cubic-bezier(.2,.8,.3,1),box-shadow .18s;animation:rise .55s cubic-bezier(.2,.9,.3,1) backwards}
 .box.me{box-shadow:0 9px 0 var(--me2)}.box.th{box-shadow:0 9px 0 var(--th2);animation-delay:.09s}
 .box b{font-size:clamp(30px,5vw,42px);line-height:1.05;letter-spacing:-.01em}
@@ -66,7 +66,7 @@ header h2{font-size:20px;margin:0 auto 0 4px}
 <button data-pair="en-US,pt-BR"><b>Inglês</b><span>Eu falo inglês, a outra pessoa fala português</span></button></div>
 <div class="boxes">
 <button class="box me" id="mFace"><svg viewBox="0 0 220 150" aria-hidden="true"><g class="l"><path fill="#ffc9b8" d="M30 8h104a24 24 0 0124 24v34a24 24 0 01-24 24H64L36 114V90h-6A24 24 0 016 66V32A24 24 0 0130 8z"/><path stroke="#35110a" stroke-width="9" stroke-linecap="round" d="M36 38h84M36 61h52"/></g><g class="r"><path fill="#ffe14a" d="M112 56h78a24 24 0 0124 24v26a24 24 0 01-24 24h-4v18l-24-18h-50a24 24 0 01-24-24V80a24 24 0 0124-24z"/><path stroke="#191521" stroke-width="9" stroke-linecap="round" d="M118 82h64M118 104h38"/></g></svg><b>Conversa</b><span>Duas pessoas, um aparelho. Cada uma fala no seu idioma.</span></button>
-<button class="box th" id="mDub"><svg viewBox="0 0 220 150" aria-hidden="true"><g class="l"><rect x="18" y="14" width="96" height="122" rx="16" fill="#fff"/><path stroke="#35110a" stroke-width="9" stroke-linecap="round" d="M38 44h56M38 68h56M38 92h34"/></g><g class="wave" fill="currentColor"><rect x="134" y="54" width="12" height="42" rx="6"/><rect x="154" y="28" width="12" height="94" rx="6"/><rect x="174" y="44" width="12" height="62" rx="6"/><rect x="194" y="60" width="12" height="30" rx="6"/></g></svg><b>Dublagem</b><span>Escreva um texto e o Leandro fala.</span></button>
+<button class="box th" id="mTel"><svg viewBox="0 0 220 150" aria-hidden="true"><g class="l"><rect x="10" y="22" width="58" height="108" rx="14" fill="#35110a"/><rect x="17" y="30" width="44" height="92" rx="8" fill="#2447d8"/><circle cx="39" cy="62" r="12" fill="#ffc9b8"/></g><g class="r"><rect x="152" y="22" width="58" height="108" rx="14" fill="#35110a"/><rect x="159" y="30" width="44" height="92" rx="8" fill="#ffe14a"/><circle cx="181" cy="62" r="12" fill="#35110a"/></g><g class="wave" fill="currentColor"><rect x="82" y="60" width="9" height="32" rx="4.500"/><rect x="98" y="42" width="9" height="68" rx="4.500"/><rect x="114" y="52" width="9" height="48" rx="4.500"/><rect x="130" y="62" width="9" height="28" rx="4.500"/></g></svg><b>Ligação</b><span>Pela internet, sem chip. Mande um link e converse traduzido.</span></button>
 </div></div>
 <header>
 <button class="ico" id="back" aria-label="Voltar ao início" title="Voltar"></button><h2 id="name"></h2>
@@ -85,7 +85,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 1
 select{background:color-mix(in srgb,currentColor 13%,transparent);padding:0 12px;font-weight:700;max-width:100%;align-self:flex-start}
 select option{color:#191521;background:#fff}
 .log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
-.msg{display:flex;align-items:center;gap:8px}.msg p{flex:1}
+.msg{display:flex;align-items:center;gap:8px}.msg p{flex:1;max-width:none}
 .say{flex:none;min-height:44px;min-width:98px;padding:0 14px 0 12px;border-radius:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--live);color:#191521;font-size:16px;font-weight:700;transition:transform .15s,background .2s}.say:active{transform:scale(.88)}
 .say::before,.sayt::before{content:"";width:22px;height:22px;flex:none;background:currentColor;-webkit-mask:var(--i-say) center/contain no-repeat;mask:var(--i-say) center/contain no-repeat}
 .foot .sayt{height:56px;padding:0 18px;border-radius:18px;background:var(--live);color:#191521;display:inline-flex;align-items:center;gap:8px;font-weight:700;transition:transform .15s,opacity .2s}.sayt:active{transform:scale(.95)}.half .sayt{display:none}.half form:has(input:not(:placeholder-shown)) .sayt{display:inline-flex}#face form:has(input:not(:placeholder-shown)) .mic:not(.live){display:none}
@@ -168,20 +168,6 @@ dialog[open]{display:flex;flex-direction:column;animation:rise .4s cubic-bezier(
 #hist .rate{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 18px 14px}#hist .rate label{display:flex;align-items:center;gap:10px;margin-right:auto;min-height:44px}#hist input[type=checkbox]{width:24px;min-height:24px;flex:none;accent-color:var(--me)}
 #hist .rate button{background:var(--soft)}
 </style>
-<style>
-#dubla .half{overflow-y:auto}#dubla label{display:grid;gap:4px;font-weight:500;flex:1 1 130px}#dubla label select{width:100%}
-#dt{flex:1;min-height:150px;width:100%;resize:none;border:0;border-radius:18px;padding:16px;font:inherit;font-size:20px;line-height:1.35;color:inherit;background:color-mix(in srgb,currentColor 13%,transparent)}#dt::placeholder{color:inherit;opacity:.7}
-.dfoot{display:flex;align-items:center;justify-content:space-between;gap:12px}#dgo{height:60px;padding:0 30px;border-radius:20px;background:var(--on-th);color:var(--th);font-weight:700;font-size:18px;transition:transform .15s}#dgo:active{transform:scale(.96)}#dgo:disabled{opacity:.5}
-#dres{flex:none;max-height:45%;animation:rise .35s backwards}#dout{margin:0;font-size:22px;line-height:1.3;overflow-wrap:anywhere}#dplay{align-self:flex-start;min-height:52px}
-</style>
-<main id="dubla" hidden>
-<section class="half th" aria-label="Texto para dublar">
-<div class="pair"><label>Texto em<select id="dFrom"></select></label><label>Dublar em<select id="dTo"></select></label></div>
-<textarea id="dt" maxlength="1000" placeholder="Escreva ou cole o texto aqui" aria-label="Texto para dublar"></textarea>
-<div class="dfoot"><span id="dn">0 de 1000 letras</span><button id="dgo">Dublar</button></div>
-</section>
-<section class="half me" id="dres" aria-label="Dublagem" hidden><p id="dout"></p><button class="say" id="dplay">Ouvir</button></section>
-</main>
 <dialog id="hist" aria-labelledby="hT"><div class="top"><h2 id="hT">Histórico</h2><button id="hX">Fechar</button></div>
 <div class="find"><input id="hq" type="search" placeholder="Buscar nas conversas" aria-label="Buscar nas conversas"></div><div id="hlist"></div>
 <div class="rate"><label><input type="checkbox" id="hOn">Guardar conversas neste aparelho</label><button id="hNew">Nova conversa</button><button id="hAll">Apagar tudo</button></div></dialog>
@@ -349,10 +335,9 @@ function shelf(){
  if(!l.length)return $('hlist').replaceChildren(el('p','',q?'Nenhuma conversa com esse texto.':S.nohist?'O histórico está desligado.':'As conversas traduzidas aparecem aqui.'));
  $('hlist').replaceChildren(...l.map(h=>{const a=document.createElement('article'),d=document.createElement('div'),x=h.items[0],n=h.items.length;
   d.append(el('button','dub','Ouvir',b=>dubbing(b,h.items)),el('button','','Abrir',()=>reopen(h)),el('button','del','Apagar',b=>{if(b.dataset.ok){shut();setHist(hist().filter(y=>y.id!==h.id));if(h.id===sid)blank();shelf()}else{b.dataset.ok=1;b.textContent='Confirmar'}}));
-  a.append(el('b','',x.src.length>70?x.src.slice(0,70)+'…':x.src),el('p','',`${when(h.at)}, ${h.mode==='dub'?'dublagem':h.mode==='tel'?'telefone':h.mode==='call'?'ligação':'conversa'}, ${lang(x.from)[1]} e ${lang(x.to)[1]}, ${n} ${n>1?'frases':'frase'}`),d);return a}));
+  a.append(el('b','',x.src.length>70?x.src.slice(0,70)+'…':x.src),el('p','',`${when(h.at)}, ${h.mode==='dub'?'dublagem':h.mode==='tel'?'ligação':h.mode==='call'?'ligação':'conversa'}, ${lang(x.from)[1]} e ${lang(x.to)[1]}, ${n} ${n>1?'frases':'frase'}`),d);return a}));
 }
 function reopen(h){
- if(h.mode==='dub'){dub=h.items[0];D.from=dub.from;D.to=dub.to;$('dt').value=dub.src;$('hist').close();S.mode='dub';view();dShow();return morph($('mDub'),true)}
  blank();sid=h.id;save(ses,'trad.sid',sid);items=h.items.map(x=>({...x,done:x.src}));nid=items.reduce((a,x)=>Math.max(a,x.id),nid);
  const x=items[items.length-1];S.me=x.by==='me'?x.from:x.to;S.them=x.by==='me'?x.to:x.from;S.mode='face';
  items.forEach(draw);save(ses,'trad.items',plain());view();$('hist').close();
@@ -454,11 +439,11 @@ function idle(){
  const t=cur?.side==='them',m=cur?.side==='me';
  $('cThem').textContent=t?'Ouvindo… tocar para parar':'Ouvir a ligação';$('cMe').textContent=m?'Pronto, traduzir':'Eu falo';
  $('cThem').classList.toggle('live',t);$('cMe').classList.toggle('live',m);
- say(cur?`Ouvindo em ${lang(S[cur.side])[1]}`:S.mode==='dub'?'Escreva o texto, escolha o idioma e toque em Dublar.':S.mode==='call'?'Toque em “Ouvir a ligação” para ver as legendas.':'Cada pessoa toca no botão do seu lado e fala.');
+ say(cur?`Ouvindo em ${lang(S[cur.side])[1]}`:S.mode==='call'?'Toque em “Ouvir a ligação” para ver as legendas.':'Cada pessoa toca no botão do seu lado e fala.');
 }
 function view(){
- const c=S.mode==='call';const u=S.mode==='dub';$('dubla').hidden=!u;$('face').hidden=c||u;$('call').hidden=!c;for(const i of['flip','copy','wipe','voice'])$(i).hidden=u;if(c)$('flip').hidden=true;
- $('name').textContent=u?'Dublagem':'Conversa';document.querySelectorAll('[data-pair]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pair===S.me+','+S.them));$('pairNow').textContent=`${lang(S.me)[1]} e ${lang(S.them)[1]}`;
+ const c=S.mode==='call';$('face').hidden=c;$('call').hidden=!c;$('flip').hidden=c;
+ $('name').textContent='Conversa';document.querySelectorAll('[data-pair]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pair===S.me+','+S.them));$('pairNow').textContent=`${lang(S.me)[1]} e ${lang(S.them)[1]}`;
  for(const[b,k]of[['voice','voice'],['flip','flip']]){$(b).classList.toggle('on',S[k]);$(b).setAttribute('aria-pressed',S[k])}
  $('top').classList.toggle('turn',S.flip);
  $('lMe').value=$('kMe').value=S.me;$('lThem').value=$('kThem').value=S.them;
@@ -475,7 +460,7 @@ document.querySelectorAll('form[data-by]').forEach(f=>f.onsubmit=async e=>{e.pre
   const b=f.querySelector('.sayt');b.classList.add('on-air');await speak(x.out,x.to);b.classList.remove('on-air');if(st&&!cur)begin('them')});
 /* a caixa tocada cresce até virar a tela; ao voltar, encolhe para o lugar */
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),home=$('home');let moving=false;
-const stage=on=>{for(const e of[document.querySelector('header'),$('say'),$('face'),$('call'),$('dubla')])e.inert=!on};stage(false);
+const stage=on=>{for(const e of[document.querySelector('header'),$('say'),$('face'),$('call')])e.inert=!on};stage(false);
 async function morph(card,open){
  const show=()=>{home.hidden=open;stage(open)};
  if(calm.matches||!card.animate)return show();
@@ -489,28 +474,10 @@ async function morph(card,open){
  }finally{show();g.remove();moving=false}
 }
 const enter=(m,c)=>{if(moving)return;S.mode=m;view();morph($(c),true).then(()=>$('back').focus({preventScroll:true}))};
-/* dublagem: o texto escrito vira voz, traduzido antes se os idiomas forem diferentes */
-const D={from:'pt-BR',to:'en-US',...load(loc,'trad.dub',{})};let dub=null;
-$('dFrom').innerHTML=L.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');
-$('dTo').innerHTML=L.filter(l=>!/^(he|bn|ne)/.test(l[0])).map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');
-const dShow=()=>{$('dFrom').value=D.from;$('dTo').value=D.to;$('dn').textContent=$('dt').value.length+' de 1000 letras';$('dres').hidden=!dub;if(dub)put($('dout'),dub.out,dub.to)};
-$('dt').oninput=dShow;$('dFrom').onchange=$('dTo').onchange=()=>{D.from=$('dFrom').value;D.to=$('dTo').value;save(loc,'trad.dub',D)};
-$('dgo').onclick=async()=>{
- const text=$('dt').value.trim(),{from,to}=D;if(!text)return $('dt').focus();
- shut();quietBtn();$('dgo').disabled=true;$('dgo').textContent='Dublando…';
- try{
-  const out=from===to?text:(await PT.translate(text,from,to,'')).text;
-  dub={id:1,by:'me',from,to,src:text,out};dShow();say('Dublagem pronta.');
-  if(!S.nohist)setHist([{id:'d'+Date.now(),at:Date.now(),mode:'dub',items:[dub]},...hist()]);
-  $('dgo').textContent='Dublar';$('dgo').disabled=false;await play($('dplay'),out,to);
- }catch(e){say(e.message)}
- $('dgo').textContent='Dublar';$('dgo').disabled=false;
-};
-$('dplay').onclick=()=>dub&&play($('dplay'),dub.out,dub.to);
-$('mDub').onclick=()=>{enter('dub','mDub');dShow()};
+$('mTel').onclick=()=>moving||morph($('mTel'),true).then(()=>location.href='/ligar');
 $('mFace').onclick=()=>enter('face','mFace');
 document.querySelectorAll('[data-pair]').forEach(b=>b.onclick=()=>{if(cur)fail(cur,'stopped');[S.me,S.them]=b.dataset.pair.split(',');view()});
-$('back').onclick=()=>{if(moving)return;quit();const c=$(S.mode==='dub'?'mDub':'mFace');morph(c,false).then(()=>c.focus({preventScroll:true}))};
+$('back').onclick=()=>{if(moving)return;quit();const c=$('mFace');morph(c,false).then(()=>c.focus({preventScroll:true}))};
 $('voice').onclick=()=>{S.voice=!S.voice;if(!S.voice)shut();view()};$('flip').onclick=()=>{S.flip=!S.flip;view()};
 $('copy').onclick=async()=>{if(!items.length)return say('Ainda não há conversa para copiar.');
  try{await navigator.clipboard.writeText(items.map(x=>`${x.by==='me'?'Eu':'Outra pessoa'}: ${x.src}\n→ ${x.out}`).join('\n\n'));say('Conversa copiada, com original e tradução.')}catch{say('O navegador não deixou copiar.')}};
