@@ -20,6 +20,9 @@ Cada envio para a `main` publica de novo. **Nunca grave chaves nem áudios neste
 ## Dublador Leandro
 Voz sintética criada com autorização da pessoa. Guarde essa autorização por escrito. Com os dois Secrets gravados, ela fala todas as traduções. É a única voz do app. Se faltar algo, o botão **Voz** diz o nome do que falta. Só aparece para quem entra com a `SENHA`; convidados usam o tradutor só com texto. Para retirá-la, apague a voz no ElevenLabs e os dois Secrets.
 
+## Dublagem
+Escreva até 1000 letras, escolha o idioma e o Leandro fala. Se os idiomas forem diferentes, o texto é traduzido antes. Só para quem entra com a `SENHA`.
+
 ## Convidar outras pessoas
 Entre com a sua senha e toque em **Convidar**. O link abre sem pedir senha. Para cancelar todos os convites, troque a `SENHA`.
 
