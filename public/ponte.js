@@ -35,13 +35,17 @@ window.PONTE = (() => {
     note: "",
     get guest() { return !!cfg().pw?.startsWith("c-"); },
     translate: (text, from, to, ctx) => api("translate", { text, from, to, ctx }),
-    listen: (audio, lang, ctx) => api("ouvir", { audio, lang, ctx }),
+    listen: (audio, lang, ctx, beam) => api("ouvir", { audio, lang, ctx, beam }),
     voices: () => list ||= api("voices").then((l) => { P.note = ""; if (!l[0]?.ready) list = null; return l; }, (e) => { P.note = e.message; list = null; return []; }),
     stop() { player.pause(); done?.(); },
-    async speak(text, voice, rate, lang, pick) {
-      const key = rate + "|" + (pick || lang) + "|" + text; // repetir o mesmo texto não gasta créditos de novo
-      const audio = cache.get(key) || (await api("tts", { text, voice, rate, lang, pick })).audio;
-      cache.set(key, audio); if (cache.size > 40) cache.delete(cache.keys().next().value);
+    // Busca o áudio antes da hora; repetir o mesmo texto não gasta créditos de novo
+    prep(text, voice, rate, lang, pick, fast) {
+      const key = [rate, pick, lang, text].join("|"); if (cache.has(key)) return cache.get(key);
+      const p = api("tts", { text, voice, rate, lang, pick, fast }).then((d) => d.audio); p.catch(() => cache.delete(key));
+      cache.set(key, p); if (cache.size > 40) cache.delete(cache.keys().next().value); return p;
+    },
+    async speak(text, voice, rate, lang, pick, fast) {
+      const audio = await P.prep(text, voice, rate, lang, pick, fast);
       P.stop();
       await new Promise((ok, fail) => { done = ok; player.onended = player.onerror = ok; player.src = "data:audio/mp3;base64," + audio; player.play().catch((e) => e.name === "AbortError" ? ok() : fail(Error(e.name === "NotAllowedError" ? "O navegador bloqueou o som. Toque em Ouvir." : "O navegador não conseguiu tocar o áudio."))); });
       done = null;

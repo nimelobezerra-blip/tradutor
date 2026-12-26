@@ -54,7 +54,8 @@ async function leoSay(env, guard, text, lang, pick, rate, format = "mp3_44100_12
   const ask = (body) => fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(leoVoice(env, pick === "pt" || pick === "en" || /^e:/.test(pick) ? pick : lang))}?output_format=${format}`, {
     method: "POST", signal: AbortSignal.timeout(20000), headers: { "xi-api-key": clean(env.ELEVENLABS_API_KEY), "content-type": "application/json" }, body: JSON.stringify(body),
   }).catch(() => null);
-  let r = await ask({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +rate || 1)) } });
+  // áudio leve = fala simultânea: usa o modelo rápido, que também gasta menos
+  let r = await ask({ text, model_id: format.startsWith("mp3_22050") ? "eleven_flash_v2_5" : "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +rate || 1)) } });
   if (r?.status === 400 || r?.status === 422) r = (await ask({ text })) || r; // tenta com o modelo padrão da conta
   if (!r?.ok) {
     await guard.take(1e9, "leo", -text.length); // o que falhou não conta no limite
@@ -96,7 +97,7 @@ export default {
         const b = await req.json().catch(() => ({})), text = String(b.text || "").slice(0, 1200), name = String(b.voice || "");
         if (name === "leo") {
           if (!owner) return json({ error: "A voz do Leandro é só para o dono do app." }, 403);
-          const v = await sayWith(env, guard, text, String(b.lang || ""), okPick(String(b.pick || "")), b.rate);
+          const v = await sayWith(env, guard, text, String(b.lang || ""), okPick(String(b.pick || "")), b.rate, b.fast ? "mp3_22050_32" : undefined);
           return json(v.error ? { error: v.error } : v, v.status);
         }
         return json({ error: "Voz não encontrada." }, 400);
@@ -117,7 +118,7 @@ export default {
         if (!(await guard.take((+env.MAX_MINUTOS_OUVIR || 150) * 60, "ouvir", secs))) return json({ error: "Limite diário de transcrição atingido." }, 429);
         const ctx = String(b.ctx || "").slice(-200);
         try {
-          const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio, task: "transcribe", language: b.lang.slice(0, 2), vad_filter: true, condition_on_previous_text: false, ...(ctx ? { initial_prompt: ctx } : {}) });
+          const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio, task: "transcribe", language: b.lang.slice(0, 2), vad_filter: true, beam_size: Math.min(5, Math.max(1, +b.beam || 2)), condition_on_previous_text: false, ...(ctx ? { initial_prompt: ctx } : {}) });
           const t = String(r?.text || "").replace(/\s+/g, " ").trim();
           // frases que o modelo inventa quando só há ruído
           return json({ text: /amara\.org|legendas? (pela|por)|subtitles? by|thanks for watching|inscreva-se no canal/i.test(t) || !/[\p{L}\p{N}]/u.test(t) ? "" : t });

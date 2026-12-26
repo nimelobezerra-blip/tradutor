@@ -13,32 +13,36 @@ window.ESCUTA = (() => {
     return btoa(s);
   }
   // Decide o que é fala e onde cortar. Recebe blocos de som e chama onSeg a cada trecho.
-  function cutter(rate, onSeg, onLevel) {
-    let floor = 0.003, pre = [], preT = 0, seg = null, t = 0, voiced = 0, quiet = 0;
-    const cut = () => { const s = seg, ok = voiced >= 0.2; seg = null; if (s && ok) onSeg(wav(s, rate)); };
+  function cutter(rate, onSeg, onLevel, hush) {
+    let floor = 0.003, pre = [], preT = 0, seg = null, t = 0, voiced = 0, quiet = 0, over = false, lev = [];
+    const cut = () => { const s = seg, ok = voiced >= 0.2, o = over; seg = null; over = false; lev = []; if (s && ok) onSeg(wav(s, rate), o); };
+    // fala sem pausa: corta no ponto mais baixo do último segundo e meio, para não partir palavra
+    const split = () => { const n = Math.min(seg.length - 2, Math.round(1.5 * rate / seg[0].length)); let k = seg.length - 1; for (let i = seg.length - n; i < seg.length; i++) if (lev[i] < lev[k]) k = i; const rest = seg.slice(k), lr = lev.slice(k), o = over; seg = seg.slice(0, k); cut(); seg = rest; lev = lr; t = rest.reduce((a, c) => a + c.length, 0) / rate; voiced = t / 2; quiet = 0; over = o; };
     return {
       add(c) {
         const d = c.length / rate; let e = 0; for (const v of c) e += v * v; const rms = Math.sqrt(e / c.length);
         floor = rms < floor ? floor * 0.7 + rms * 0.3 : Math.min(0.02, floor * 1.003); floor = Math.max(floor, 0.0004);
-        const talk = rms > Math.max(0.0035, floor * 2.8); onLevel?.(Math.min(1, rms * 9));
-        if (!seg) { pre.push(c); preT += d; while (preT > 0.5) preT -= pre.shift().length / rate; if (!talk) return; seg = pre; t = preT; pre = []; preT = 0; voiced = d; quiet = 0; return; }
-        seg.push(c); t += d; if (talk) { voiced += d; quiet = 0; } else quiet += d;
-        if (quiet >= 0.9 || (t >= 20 && quiet >= 0.15) || t >= 27) cut();
+        const h = !!hush?.(), talk = rms > Math.max(0.0035, floor * 2.8) * (h ? 2.5 : 1); // com a tradução tocando, ignora sons fracos (eco)
+        onLevel?.(Math.min(1, rms * 9));
+        if (!seg) { pre.push(c); preT += d; while (preT > 0.5) preT -= pre.shift().length / rate; if (!talk) return; seg = pre; t = preT; pre = []; preT = 0; voiced = d; quiet = 0; over = h; lev = seg.map(() => rms); return; }
+        seg.push(c); lev.push(rms); over ||= h; t += d; if (talk) { voiced += d; quiet = 0; } else quiet += d;
+        if (quiet >= 0.6 || (t >= 6 && quiet >= 0.2)) cut(); else if (t >= 10) split();
       },
       flush: cut,
     };
   }
-  async function start({ onSeg, onLevel, onLost }) {
+  async function start({ onSeg, onLevel, onLost, hush }) {
+    try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch {}
     const ctx = new AC(); ctx.resume?.(); // criado dentro do toque, como o iPhone exige
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { ctx.close(); throw e; }
-    const k = cutter(ctx.sampleRate, onSeg, onLevel), src = ctx.createMediaStreamSource(stream); let node, on = true;
+    const k = cutter(ctx.sampleRate, onSeg, onLevel, hush), src = ctx.createMediaStreamSource(stream); let node, on = true;
     if (ctx.audioWorklet) { await ctx.audioWorklet.addModule("/grava.js"); node = new AudioWorkletNode(ctx, "grava"); node.port.onmessage = (e) => on && k.add(e.data); }
     else { node = ctx.createScriptProcessor(2048, 1, 1); node.onaudioprocess = (e) => on && k.add(e.inputBuffer.getChannelData(0).slice()); }
     const mute = ctx.createGain(); mute.gain.value = 0; src.connect(node); node.connect(mute); mute.connect(ctx.destination);
     await ctx.resume?.();
     stream.getTracks()[0].onended = () => on && onLost?.();
-    return { stop() { if (!on) return; on = false; k.flush(); for (const x of stream.getTracks()) x.stop(); src.disconnect(); ctx.close().catch(() => {}); onLevel?.(0); } };
+    return { stop() { if (!on) return; on = false; k.flush(); for (const x of stream.getTracks()) x.stop(); src.disconnect(); ctx.close().catch(() => {}); onLevel?.(0); try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch {} } };
   }
   return { ok: !!(AC && navigator.mediaDevices?.getUserMedia), start, cutter };
 })();

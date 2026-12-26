@@ -302,20 +302,21 @@ function retry(x){x.err=false;x.done='';draw(x);return pump(x)}
 const PT=window.PONTE;let leo=null,run=0;
 document.body.classList.toggle('novoice',!!PT.guest);
 const getLeo=async()=>{if(!leo?.ready)leo=(await PT.voices())[0]||null;return leo};
-function shut(){run++;PT.stop();VOZES.stop()}
+let talker=null;
+function shut(){run++;if(talker)talker.mute=true;PT.stop();VOZES.stop()}
 const tell=t=>{say(t);if($('vox').open)$('vnote').textContent=t};
 const myPick=()=>PT.guest?'aparelho':VOZES.list.some(v=>v[0]===S.leo)?S.leo:'auto';
 const onDevice=async(t,c)=>{if(!await VOZES.local(t,c,S.rate))tell(`Este aparelho não tem voz em ${lang(c)[1]}. Mostre o texto na tela.`)};
-async function speak(text,code,pick=myPick()){
+async function speak(text,code,pick=myPick(),fast=false,rate=S.rate||1){
  if(!text)return;busySpeaking++;
  try{
   if(pick==='aparelho')return await onDevice(text,code);
   const v=await getLeo();
   if(!v)return tell(PT.note||'Não consegui carregar a voz do Leandro.');
-  if(/^g:/.test(pick))return await PT.speak(text,'leo',S.rate||1,code,pick);
+  if(/^g:/.test(pick))return await PT.speak(text,'leo',rate,code,pick,fast);
   if(!v.ready)return tell('O Leandro ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.');
   if(!v.langs.includes(code.slice(0,2)))return tell(`O Leandro não fala ${lang(code)[1]}. Mostre o texto na tela.`);
-  await PT.speak(text,'leo',S.rate||1,code,pick==='auto'?'':pick);
+  await PT.speak(text,'leo',rate,code,pick==='auto'?'':pick,fast);
  }catch(e){tell(e.message);if(e.status===429){tell(e.message+' Usando a voz do aparelho.');await onDevice(text,code)}}finally{busySpeaking--}
 }
 // botão de falar: um toque fala, outro toque para
@@ -413,19 +414,30 @@ function begin(side,after){
 /* gravação + transcrição precisa. No computador, as palavras do navegador aparecem ao vivo e depois são corrigidas */
 let micDead=false,awake=null;const phone=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 function startMic(s,code){
- s.kind='mic';s.pend=[];s.live='';s.fin='';s.chain=Promise.resolve();cur=s;
+ s.kind='mic';s.pend=[];s.live='';s.fin='';s.chain=s.talk=Promise.resolve();cur=talker=s;
  const btn=document.querySelector(`#face [data-mic=${s.side}]`);btn.classList.add('lvl');
- const onSeg=audio=>{const e={live:s.live};s.pend.push(e);s.skip=!!s.inter;s.live=s.fin=s.inter='';show(s);
+ const onSeg=(audio,over)=>{const e={live:s.live};s.pend.push(e);s.skip=!!s.inter;s.live=s.fin=s.inter='';show(s);
   s.chain=s.chain.then(async()=>{let t='';
-   try{t=(await PT.listen(audio,code,s.item?.src||s.items.at(-1)?.src||'')).text}
+   try{t=(await PT.listen(audio,code,s.items.at(-1)?.src||'')).text}
    catch(err){t=e.live;if(!t){micDead=!!SR;s.bad=err.message;say(s.bad)}}
-   s.pend.shift();if(t)heard(s,t);show(s)})};
- s.started=ESCUTA.start({onSeg,onLevel:v=>btn.style.setProperty('--lv',v.toFixed(2)),onLost:()=>end(s)}).then(c=>{s.cap=c;if(!phone&&SR&&!s.ending)liveWords(s,code)},e=>{s.bad='';fail(s,/NotFound|Overconstrained/.test(e.name)?'audio-capture':'not-allowed')});
+   s.pend.shift();if(t&&over&&echo(t))t='';if(t)phrase(s,t);show(s)})};
+ s.started=ESCUTA.start({onSeg,hush:()=>busySpeaking>0||Date.now()<quietAt,onLevel:v=>btn.style.setProperty('--lv',v.toFixed(2)),onLost:()=>end(s)}).then(c=>{s.cap=c;if(!phone&&SR&&!s.ending)liveWords(s,code)},e=>{s.bad='';fail(s,/NotFound|Overconstrained/.test(e.name)?'audio-capture':'not-allowed')});
  navigator.wakeLock?.request('screen').then(w=>awake=w,()=>{});
+}
+/* tradução simultânea: cada frase vira texto, tradução e voz enquanto a pessoa continua falando */
+let quietAt=0,spoken=[];
+const words=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[\p{L}\p{N}]+/gu)||[];
+// o microfone pode ouvir a própria tradução: descarta o que repete o que acabou de ser falado
+const echo=t=>{const w=words(t);return w.length>0&&spoken.some(x=>[x.src,x.out].some(r=>{const k=new Set(words(r));return w.filter(y=>k.has(y)).length/w.length>=.6}))};
+function phrase(s,t){
+ const x=s.item||add(s.side);if(!s.item)s.items.push(x);s.item=null;x.prov='';x.src=t;x.open=false;draw(x);s.queue=(s.queue||0)+1;
+ const ready=pump(x).then(()=>{if(S.voice&&!s.mute&&!x.err&&x.out&&!/^(aparelho)$/.test(myPick())&&!PT.guest&&(leo?.ready||/^g:/.test(myPick()))&&(/^g:/.test(myPick())||leo.langs.includes(x.to.slice(0,2))))PT.prep(x.out,'leo',S.rate||1,x.to,myPick()==='auto'?'':myPick(),true).catch(()=>{})});
+ s.talk=s.talk.then(async()=>{await ready;if(S.voice&&!s.mute&&!x.err&&x.out){spoken=[...spoken,x].slice(-3);const n=nodes.get(x.id),w=n?.[x.by==='me'?'themW':'meW'];w?.classList.add('spk');await speak(x.out,x.to,undefined,true);w?.classList.remove('spk');quietAt=Date.now()+350}s.queue--});
 }
 function show(s){
  const t=[...s.pend.map(e=>e.live||'…'),s.live].filter(Boolean).join(' ');if(!t&&!s.item)return;
  const x=itemFor(s,t);if(x){x.prov=t;draw(x)}
+ if(!t&&s.item&&!s.item.src){const n=nodes.get(s.item.id);n?.meW.remove();n?.themW.remove();n?.art.remove();nodes.delete(s.item.id);items=items.filter(y=>y!==s.item);s.items=s.items.filter(y=>y!==s.item);s.item=null;hints()}
 }
 function liveWords(s,code){
  const r=s.r=new SR();r.lang=code;r.interimResults=true;r.continuous=true;let bad=0;
@@ -452,11 +464,12 @@ function halt(s){
 }
 async function close(s){for(const x of s.items){x.prov='';if(x.part){x.src=(x.src+' '+x.part).trim();x.part=''}x.open=false;draw(x)}s.item=null;s.items=s.items.filter(x=>{if(x.src)return true;const n=nodes.get(x.id);n?.meW.remove();n?.themW.remove();n?.art.remove();nodes.delete(x.id);items=items.filter(y=>y!==x);return false});hints();await Promise.all(s.items.map(x=>pump(x)));keep()}
 async function end(s,swap,mute){
- if(s.ending||s.dead)return;s.ending=true;
+ if(s.ending||s.dead)return;s.ending=true;if(swap||mute||s.stream)s.mute=true;
  const stopped=halt(s);if(cur===s)cur=null;
  if(swap)begin(swap,stopped);else idle();
  await stopped;if(dictSess===s)dictSess=null;
  await close(s);
+ if(s.kind==='mic')return void await s.talk;
  if(swap||mute||s.stream)return;
  if(S.voice&&!cur){for(const x of s.items)if(!x.err&&!cur)await speak(x.out,x.to)}
  if(S.mode==='call'&&!cur&&s.items.length){s.auto=true;begin('them');if(cur)cur.auto=true}
@@ -471,7 +484,7 @@ function fail(s,code){
  else if(code!=='stopped')say(why[code]||'O microfone parou. Toque para tentar de novo.');
 }
 function tap(side){
- shut();
+ if(!(cur?.kind==='mic'&&cur.side===side))shut(); // ao tocar em Parar, as traduções que faltam ainda são faladas
  if(!cur)return begin(side);
  if(cur.side===side||(S.mode==='call'&&cur.side==='me'))return end(cur);
  end(cur,side);
@@ -484,7 +497,7 @@ function idle(){
  const t=cur?.side==='them',m=cur?.side==='me';
  $('cThem').textContent=t?'Ouvindo… tocar para parar':'Ouvir a ligação';$('cMe').textContent=m?'Pronto, traduzir':'Eu falo';
  $('cThem').classList.toggle('live',t);$('cMe').classList.toggle('live',m);
- say(cur?`Ouvindo em ${lang(S[cur.side])[1]}. Só paro quando você tocar em ${lang(S[cur.side])[6]}.`:S.mode==='call'?'Toque em “Ouvir a ligação” para ver as legendas.':'Cada pessoa toca no botão do seu lado e fala.');
+ say(cur?`Ouvindo em ${lang(S[cur.side])[1]}. A tradução sai enquanto você fala.`:S.mode==='call'?'Toque em “Ouvir a ligação” para ver as legendas.':'Cada pessoa toca no botão do seu lado e fala.');
 }
 function view(){
  const c=S.mode==='call';$('face').hidden=c;$('call').hidden=!c;$('flip').hidden=c;
@@ -529,7 +542,7 @@ addEventListener('popstate',()=>{
  if(d){d.close();if(home.hidden)push();return}
  if(home.hidden){quit();const c=$('mFace');if(anim)morph(c,false).then(()=>c.focus({preventScroll:true}));else{home.hidden=false;stage(false)}}
 });
-$('voice').onclick=()=>{S.voice=!S.voice;if(!S.voice)shut();view()};$('flip').onclick=()=>{S.flip=!S.flip;view()};
+$('voice').onclick=()=>{S.voice=!S.voice;if(!S.voice)shut();else if(cur)cur.mute=false;view()};$('flip').onclick=()=>{S.flip=!S.flip;view()};
 $('copy').onclick=async()=>{if(!items.length)return say('Ainda não há conversa para copiar.');
  try{await navigator.clipboard.writeText(items.map(x=>`${x.by==='me'?'Eu':'Outra pessoa'}: ${x.src}\n→ ${x.out}`).join('\n\n'));say('Conversa copiada, com original e tradução.')}catch{say('O navegador não deixou copiar.')}};
 let sure=0;$('wipe').onclick=()=>{if(!items.length)return;if(Date.now()-sure>4000){sure=Date.now();$('wipe').classList.add('sure');say('Toque de novo para apagar a conversa.');setTimeout(()=>$('wipe').classList.remove('sure'),4000);return}
