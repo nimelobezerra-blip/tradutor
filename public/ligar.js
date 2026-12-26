@@ -76,7 +76,7 @@ function speak(t) { t = t.trim(); if (t) tx({ t: "fala", text: t.slice(0, 500) }
 let ws = null, online = null, over = false, tries = 0, t0 = 0, mates = false, gid = read(sessionStorage, "gid", "") || rnd(); write(sessionStorage, "gid", gid);
 const role = guest ? "convidado" : "dono", mate = guest ? "dono" : "convidado", log = [];
 const tx = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
-function status() { if (over || dead) return; const o = online?.[mate]; say(playing ? T.hearing : o ? T.live : mates ? T.left : guest ? T.waitHost : T.wait); $("share").hidden = guest || o; }
+function status() { if (over) return; const o = online?.[mate]; say(o && dead && !playing ? T.denied : playing ? T.hearing : o ? T.live : mates ? T.left : guest ? T.waitHost : T.wait); $("share").hidden = guest || o; }
 function connect() {
   const w = ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/ws/${id}?${guest ? "g=" + gid : "k=" + key}`);
   w.onopen = () => { tries = 0; tx({ t: "idioma", lang }); };
