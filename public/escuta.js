@@ -13,7 +13,8 @@ window.ESCUTA = (() => {
     return btoa(s);
   }
   // Decide o que é fala e onde cortar. Recebe blocos de som e chama onSeg a cada trecho.
-  function cutter(rate, onSeg, onLevel, hush) {
+  function cutter(rate, onSeg, onLevel, hush, onPause) {
+    let spoke = false, idle = 0, burst = 0; // pausa depois da fala: 3 segundos encerram; estalos curtos não contam como fala
     let floor = 0.003, pre = [], preT = 0, seg = null, t = 0, voiced = 0, quiet = 0, over = false, lev = [];
     const cut = () => { const s = seg, ok = voiced >= 0.2, o = over; seg = null; over = false; lev = []; if (s && ok) onSeg(wav(s, rate), o); };
     // fala sem pausa: corta no ponto mais baixo do último segundo e meio, para não partir palavra
@@ -24,6 +25,8 @@ window.ESCUTA = (() => {
         floor = rms < floor ? floor * 0.7 + rms * 0.3 : Math.min(0.02, floor * 1.003); floor = Math.max(floor, 0.0004);
         const h = !!hush?.(), talk = rms > Math.max(0.0035, floor * 2.8) * (h ? 2.5 : 1); // com a tradução tocando, ignora sons fracos (eco)
         onLevel?.(Math.min(1, rms * 9));
+        idle += d; burst = talk ? burst + d : Math.max(0, burst - d * 2); if (burst >= 0.15) { spoke = true; idle = 0; }
+        if (spoke && idle >= 3) { spoke = false; onPause?.(); }
         if (!seg) { pre.push(c); preT += d; while (preT > 0.5) preT -= pre.shift().length / rate; if (!talk) return; seg = pre; t = preT; pre = []; preT = 0; voiced = d; quiet = 0; over = h; lev = seg.map(() => rms); return; }
         seg.push(c); lev.push(rms); over ||= h; t += d; if (talk) { voiced += d; quiet = 0; } else quiet += d;
         if (quiet >= 0.6 || (t >= 6 && quiet >= 0.2)) cut(); else if (t >= 10) split();
@@ -31,12 +34,12 @@ window.ESCUTA = (() => {
       flush: cut,
     };
   }
-  async function start({ onSeg, onLevel, onLost, hush }) {
+  async function start({ onSeg, onLevel, onLost, hush, onPause }) {
     try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch {}
     const ctx = new AC(); ctx.resume?.(); // criado dentro do toque, como o iPhone exige
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { ctx.close(); throw e; }
-    const k = cutter(ctx.sampleRate, onSeg, onLevel, hush), src = ctx.createMediaStreamSource(stream); let node, on = true;
+    const k = cutter(ctx.sampleRate, onSeg, onLevel, hush, () => on && onPause?.()), src = ctx.createMediaStreamSource(stream); let node, on = true;
     if (ctx.audioWorklet) { await ctx.audioWorklet.addModule("/grava.js"); node = new AudioWorkletNode(ctx, "grava"); node.port.onmessage = (e) => on && k.add(e.data); }
     else { node = ctx.createScriptProcessor(2048, 1, 1); node.onaudioprocess = (e) => on && k.add(e.inputBuffer.getChannelData(0).slice()); }
     const mute = ctx.createGain(); mute.gain.value = 0; src.connect(node); node.connect(mute); mute.connect(ctx.destination);

@@ -29,5 +29,5 @@ Entre com a sua senha e toque em **Convidar**. O link abre sem pedir senha. Para
 ## Limites
 - `MAX_LETRAS_LEO_DIA` (Leandro), `MAX_LETRAS_DIA` (Google) e `MAX_TRADUCOES_DIA`, no `wrangler.jsonc`.
 - Oito senhas erradas bloqueiam aquele endereço de internet por 15 minutos.
-- Na Conversa, a fala é gravada em trechos e transcrita pelo Whisper, na Cloudflare, até `MAX_MINUTOS_OUVIR` por dia. O áudio não é guardado pelo app. Cada frase é traduzida e falada na pausa, sem parar de ouvir. Só para quando a pessoa toca em Parar.
+- Na Conversa, a fala é gravada em trechos e transcrita pelo Whisper, na Cloudflare, até `MAX_MINUTOS_OUVIR` por dia. O áudio não é guardado pelo app. Cada frase é traduzida e falada na pausa, sem parar de ouvir. Para sozinha após 3 segundos de pausa, ou quando a pessoa toca em Parar.
 - Na Ligação, a escuta usa o navegador: Chrome, Edge ou Safari.

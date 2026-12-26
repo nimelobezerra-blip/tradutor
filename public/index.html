@@ -389,7 +389,7 @@ function heard(s,t){if(s.dead||s.deaf||!t.trim())return;const x=itemFor(s,t);x.s
  if(lim?(x.src.length>240&&/[.!?。？！…]$/.test(x.src))||x.src.length>420:x.src.length>170||(s.stream&&/[.!?。？！]$/.test(x.src)&&x.src.length>50)){x.open=false;s.item=null;pump(x);draw(x)}
  quiet(s)}
 function itemFor(s,t){if(!s.item){if(!t.trim())return null;s.item=add(s.side);s.items.push(s.item)}return s.item}
-function quiet(s){clearTimeout(s.q);if(s.stream&&!s.ending)s.q=setTimeout(()=>flush(s),s.item?.part?4500:1400)} // na Conversa, só para quando a pessoa toca em Parar
+function quiet(s){clearTimeout(s.q);if(s.stream&&!s.ending)s.q=setTimeout(()=>flush(s),s.item?.part?4500:1400);else if(s.kind==='sr'&&!s.ending)s.q=setTimeout(()=>cur===s&&end(s),3000)} // na Conversa, 3 segundos de pausa encerram
 async function flush(s){
  // a pessoa fez uma pausa: fecha a frase, traduz e lê em voz alta para mim
  if(s.item){const x=s.item;if(x.part){x.src=(x.src+' '+x.part).trim();x.part=''}x.open=false;s.item=null;draw(x);pump(x)}
@@ -421,7 +421,7 @@ function startMic(s,code){
    try{t=(await PT.listen(audio,code,s.items.at(-1)?.src||'')).text}
    catch(err){t=e.live;if(!t){micDead=!!SR;s.bad=err.message;say(s.bad)}}
    s.pend.shift();if(t&&over&&echo(t))t='';if(t)phrase(s,t);show(s)})};
- s.started=ESCUTA.start({onSeg,hush:()=>busySpeaking>0||Date.now()<quietAt,onLevel:v=>btn.style.setProperty('--lv',v.toFixed(2)),onLost:()=>end(s)}).then(c=>{s.cap=c;if(!phone&&SR&&!s.ending)liveWords(s,code)},e=>{s.bad='';fail(s,/NotFound|Overconstrained/.test(e.name)?'audio-capture':'not-allowed')});
+ s.started=ESCUTA.start({onSeg,hush:()=>busySpeaking>0||Date.now()<quietAt,onLevel:v=>btn.style.setProperty('--lv',v.toFixed(2)),onLost:()=>end(s),onPause:()=>cur===s&&end(s)}).then(c=>{s.cap=c;if(!phone&&SR&&!s.ending)liveWords(s,code)},e=>{s.bad='';fail(s,/NotFound|Overconstrained/.test(e.name)?'audio-capture':'not-allowed')});
  navigator.wakeLock?.request('screen').then(w=>awake=w,()=>{});
 }
 /* tradução simultânea: cada frase vira texto, tradução e voz enquanto a pessoa continua falando */
@@ -497,7 +497,7 @@ function idle(){
  const t=cur?.side==='them',m=cur?.side==='me';
  $('cThem').textContent=t?'Ouvindo… tocar para parar':'Ouvir a ligação';$('cMe').textContent=m?'Pronto, traduzir':'Eu falo';
  $('cThem').classList.toggle('live',t);$('cMe').classList.toggle('live',m);
- say(cur?`Ouvindo em ${lang(S[cur.side])[1]}. A tradução sai enquanto você fala.`:S.mode==='call'?'Toque em “Ouvir a ligação” para ver as legendas.':'Cada pessoa toca no botão do seu lado e fala.');
+ say(cur?`Ouvindo em ${lang(S[cur.side])[1]}. Paro sozinho após 3 segundos de pausa.`:S.mode==='call'?'Toque em “Ouvir a ligação” para ver as legendas.':'Cada pessoa toca no botão do seu lado e fala.');
 }
 function view(){
  const c=S.mode==='call';$('face').hidden=c;$('call').hidden=!c;$('flip').hidden=c;
