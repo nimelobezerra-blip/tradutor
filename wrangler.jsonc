@@ -1,0 +1,21 @@
+{
+  "name": "tradutor",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "CALLS", "class_name": "Call" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Call"] }],
+  "vars": {
+    // Países para onde o app pode ligar (prefixos separados por vírgula)
+    "PREFIXOS": "+351,+44,+55,+1",
+    "MAX_LIGACOES_DIA": "20",
+    "MAX_MINUTOS": "30",
+    // Letras por dia na voz do Google (30000 x 30 dias = 900 mil, abaixo da cota grátis mensal)
+    "MAX_LETRAS_DIA": "30000",
+    "MAX_TRADUCOES_DIA": "3000",
+    // Idiomas usados quando alguém liga para o número virtual
+    "IDIOMA_MEU": "pt-BR",
+    "IDIOMA_OUTRO": "en-US"
+  }
+}
