@@ -32,7 +32,7 @@ window.PONTE = (() => {
     get guest() { return !!cfg().pw?.startsWith("c-"); },
     gcode: (c) => alias[c] || c,
     translate: (text, from, to, ctx) => api("translate", { text, from, to, ctx }),
-    voices: () => list ||= api("voices").then((l) => { P.note = ""; return l.map((v) => { if (v.name === "leo") return { ...v, type: "", short: "Leo" }; const m = v.name.match(/^[a-z]{2,3}-[A-Z]{2}-(.+)-([^-]+)$/); return { ...v, type: (m?.[1] || "").replace("Chirp3-HD", "Chirp 3 HD"), short: m?.[2] || v.name }; }).sort((a, b) => !!b.langs - !!a.langs || /Chirp 3/.test(b.type) - /Chirp 3/.test(a.type) || a.type.localeCompare(b.type) || a.short.localeCompare(b.short)); }, (e) => { P.note = e.message; list = null; return []; }),
+    voices: () => list ||= api("voices").then((l) => { P.note = ""; return l.map((v) => { if (v.name === "leo") return { ...v, type: "", short: "Leandro" }; const m = v.name.match(/^[a-z]{2,3}-[A-Z]{2}-(.+)-([^-]+)$/); return { ...v, type: (m?.[1] || "").replace("Chirp3-HD", "Chirp 3 HD"), short: m?.[2] || v.name }; }).sort((a, b) => !!b.langs - !!a.langs || /Chirp 3/.test(b.type) - /Chirp 3/.test(a.type) || a.type.localeCompare(b.type) || a.short.localeCompare(b.short)); }, (e) => { P.note = e.message; list = null; return []; }),
     stop() { player.pause(); done?.(); },
     async speak(text, voice, rate) {
       const { audio } = await api("tts", { text, voice, rate });
@@ -44,7 +44,7 @@ window.PONTE = (() => {
   async function share() {
     let link; try { link = (await api("convite")).link; } catch (e) { return alert(e.message); }
     const d = document.createElement("dialog"); d.style.height = "auto";
-    d.innerHTML = '<div style="display:grid;gap:12px;padding:22px"><h2 style="margin:0">Convidar pessoas</h2><p style="margin:0">Quem abrir este link usa o tradutor sem senha. Não faz ligações por telefone, mas o uso conta nos seus limites diários.</p><input readonly aria-label="Link de convite" style="background:var(--soft);padding:0 14px"><button data-c style="background:var(--live);color:#191521">Copiar link</button><a target="_blank" rel="noopener" style="color:inherit;font-weight:700;padding:10px;text-align:center">Enviar pelo WhatsApp</a><button data-x>Fechar</button></div>';
+    d.innerHTML = '<div style="display:grid;gap:12px;padding:22px"><h2 style="margin:0">Convidar pessoas</h2><p style="margin:0">Quem abrir este link usa o tradutor sem senha. O uso conta nos seus limites diários, e a voz do Leandro não aparece para convidados.</p><input readonly aria-label="Link de convite" style="background:var(--soft);padding:0 14px"><button data-c style="background:var(--live);color:#191521">Copiar link</button><a target="_blank" rel="noopener" style="color:inherit;font-weight:700;padding:10px;text-align:center">Enviar pelo WhatsApp</a><button data-x>Fechar</button></div>';
     const i = d.querySelector("input"), c = d.querySelector("[data-c]"); i.value = link;
     d.querySelector("a").href = "https://wa.me/?text=" + encodeURIComponent("Use o meu tradutor de voz: " + link);
     c.onclick = async () => { try { await navigator.clipboard.writeText(link); c.textContent = "Link copiado"; } catch { i.select(); c.textContent = "Selecione e copie o link"; } };
