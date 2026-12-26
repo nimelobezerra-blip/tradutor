@@ -28,7 +28,7 @@ window.PONTE = (() => {
         let w = document.getElementById("setup"); if (!w) { w = document.createElement("p"); w.id = "setup"; w.setAttribute("role", "alert"); document.querySelector("#home .now").before(w); }
         w.textContent = d.error + " Em Settings, Variables and Secrets. Depois recarregue esta página.";
       }
-      throw Object.assign(Error(d.error), { code: r.status === 429 ? "rate_limited" : "erro" });
+      throw Object.assign(Error(d.error), { status: r.status, code: r.status === 429 ? "rate_limited" : "erro" });
     }
   }
   const P = {
@@ -49,7 +49,7 @@ window.PONTE = (() => {
   async function share() {
     let link; try { link = (await api("convite")).link; } catch (e) { return alert(e.message); }
     const d = document.createElement("dialog"); d.style.height = "fit-content";
-    d.innerHTML = '<div style="display:grid;gap:12px;padding:22px"><h2 style="margin:0">Convidar pessoas</h2><p style="margin:0">Quem abrir este link usa o tradutor sem senha. O uso conta nos seus limites diários, e a voz do Leandro não aparece para convidados.</p><input readonly aria-label="Link de convite" style="background:var(--soft);padding:0 14px"><button data-c style="background:var(--live);color:#191521">Copiar link</button><a target="_blank" rel="noopener" style="color:inherit;font-weight:700;padding:10px;text-align:center">Enviar pelo WhatsApp</a><button data-x>Fechar</button></div>';
+    d.innerHTML = '<div style="display:grid;gap:12px;padding:22px"><h2 style="margin:0">Convidar pessoas</h2><p style="margin:0">Quem abrir este link usa o tradutor sem senha, com a voz do próprio aparelho. O uso conta nos seus limites diários.</p><input readonly aria-label="Link de convite" style="background:var(--soft);padding:0 14px"><button data-c style="background:var(--live);color:#191521">Copiar link</button><a target="_blank" rel="noopener" style="color:inherit;font-weight:700;padding:10px;text-align:center">Enviar pelo WhatsApp</a><button data-x>Fechar</button></div>';
     const i = d.querySelector("input"), c = d.querySelector("[data-c]"); i.value = link;
     d.querySelector("a").href = "https://wa.me/?text=" + encodeURIComponent("Use o meu tradutor de voz: " + link);
     c.onclick = async () => { try { await navigator.clipboard.writeText(link); c.textContent = "Link copiado"; } catch { i.select(); c.textContent = "Selecione e copie o link"; } };

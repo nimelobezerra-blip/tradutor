@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Tradutor com voz</title>
 <meta name="claude:search" content="Tradutor de voz em tempo real para duas pessoas, com a voz de um dublador, botão Ouvir em cada texto e histórico no aparelho.">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
@@ -9,7 +9,7 @@
 :root{color-scheme:light dark;--me:light-dark(#2447d8,#1c36a8);--on-me:#fff;--th:light-dark(#ffc9b8,#5a2417);--on-th:light-dark(#35110a,#ffe6de);--bar:light-dark(#fff,#15131a);--ink:light-dark(#191521,#f3eff8);--live:#ffe14a;--me2:light-dark(#152c94,#0f1f69);--th2:light-dark(#e59a82,#35120a);--soft:light-dark(#efedf4,#25222d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%}html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 body{margin:0;display:flex;flex-direction:column;background:var(--bar);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit;border:0;border-radius:12px;min-height:44px}
 button{cursor:pointer;background:none;padding:0 14px;font-weight:500}
@@ -53,7 +53,7 @@ header h2{font-size:20px;margin:0 auto 0 4px}
 .ico{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;padding:0;border-radius:14px;transition:background .2s,transform .15s}
 .ico:active{transform:scale(.9)}.ico:hover,.ico.on{background:var(--soft)}
 .ico::before,.mic[data-mic]::before,.two button::before{content:"";width:22px;height:22px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
-#back{--i:var(--i-back)}#voice{--i:var(--i-mute)}#voice.on{--i:var(--i-voice)}#flip{--i:var(--i-flip)}#copy{--i:var(--i-copy)}#wipe{--i:var(--i-wipe)}
+#back{--i:var(--i-back);background:var(--soft);padding:0 16px 0 10px;font-weight:700;gap:4px}@media(max-width:480px){header h2{display:none}#back{margin-right:auto}}#voice{--i:var(--i-mute)}#voice.on{--i:var(--i-voice)}#flip{--i:var(--i-flip)}#copy{--i:var(--i-copy)}#wipe{--i:var(--i-wipe)}
 #wipe.sure{background:#b3200f;color:#fff;padding:0 12px}#wipe.sure::after{content:"Apagar tudo?"}
 @media(max-width:480px){header{gap:0;padding-inline:4px}header h2{font-size:17px;margin-left:0}}@media(max-width:350px){header h2{font-size:0}}
 #say{margin:0;padding:2px 18px 8px;font-size:14px;min-height:28px}
@@ -69,7 +69,7 @@ header h2{font-size:20px;margin:0 auto 0 4px}
 <button class="box th" id="mTel"><svg viewBox="0 0 220 150" aria-hidden="true"><g class="l"><rect x="10" y="22" width="58" height="108" rx="14" fill="#35110a"/><rect x="17" y="30" width="44" height="92" rx="8" fill="#2447d8"/><circle cx="39" cy="62" r="12" fill="#ffc9b8"/></g><g class="r"><rect x="152" y="22" width="58" height="108" rx="14" fill="#35110a"/><rect x="159" y="30" width="44" height="92" rx="8" fill="#ffe14a"/><circle cx="181" cy="62" r="12" fill="#35110a"/></g><g class="wave" fill="currentColor"><rect x="82" y="60" width="9" height="32" rx="4.500"/><rect x="98" y="42" width="9" height="68" rx="4.500"/><rect x="114" y="52" width="9" height="48" rx="4.500"/><rect x="130" y="62" width="9" height="28" rx="4.500"/></g></svg><b>Ligação</b><span>Pela internet, sem chip. Mande um link e converse traduzido.</span></button>
 </div></div>
 <header>
-<button class="ico" id="back" aria-label="Voltar ao início" title="Voltar"></button><h2 id="name"></h2>
+<button class="ico" id="back" title="Voltar ao início">Voltar</button><h2 id="name"></h2>
 <button class="ico" id="voice" aria-label="Ler as traduções em voz alta" title="Voz"></button>
 <button class="ico voxb" id="voxView" aria-label="Voz do Leandro" title="Voz do Leandro"></button>
 <button class="ico" id="flip" aria-label="Virar a metade de cima para quem está à sua frente" title="Virar"></button>
@@ -156,7 +156,8 @@ dialog[open]{display:flex;flex-direction:column;animation:rise .4s cubic-bezier(
 #vox>div{padding:0 18px}#vox .top{display:flex;align-items:center;padding:14px 10px 8px 20px}#vox h2{margin:0 auto 0 0;font-size:24px}
 .tries{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px 18px!important}.tries p{margin:0;font-size:18px;font-weight:500}.say:disabled{opacity:.45;cursor:default}#vox{height:fit-content}#setup{margin:0;background:#b3200f;color:#fff;padding:14px 16px;border-radius:18px;font-weight:500}
 #vlist{padding:4px 18px;display:grid;gap:8px}.v{display:flex;align-items:center;gap:10px;border-radius:18px;background:var(--soft);padding-right:10px;transition:background .2s}.v .pick{flex:1;text-align:left;min-height:64px;padding:8px 14px;line-height:1.25;overflow-wrap:anywhere}.v small{display:block;font-weight:400;font-size:14px;opacity:.8}.v.sel{background:var(--me);color:#fff}
-.novoice :is(.say,.dub,#voxHome,#voxView,#voice){display:none}
+.novoice :is(#voxHome,#voxView){display:none}
+#vox{max-height:calc(100dvh - 20px)}#vlist{flex:1;min-height:0;overflow-y:auto;align-content:start;padding-bottom:10px}.vtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 18px;padding:5px!important;border-radius:20px;background:var(--soft)}.vtabs button{padding:0 6px;border-radius:15px;font-weight:700;transition:background .2s,color .2s}.vtabs [aria-selected=true]{background:var(--ink);color:var(--bar)}#vlist{min-height:min(420px,50dvh)}#vlist>p{margin:6px 0;font-size:15px}.v .say{min-width:98px}
 #vox .rate{display:flex;align-items:center;gap:12px;padding:10px 18px 16px;font-weight:500}.rate input{flex:1;accent-color:var(--me);min-height:44px}
 #vnote{margin:0;padding:8px 18px 0;font-size:14px}
 </style>
@@ -172,9 +173,11 @@ dialog[open]{display:flex;flex-direction:column;animation:rise .4s cubic-bezier(
 <div class="find"><input id="hq" type="search" placeholder="Buscar nas conversas" aria-label="Buscar nas conversas"></div><div id="hlist"></div>
 <div class="rate"><label><input type="checkbox" id="hOn">Guardar conversas neste aparelho</label><button id="hNew">Nova conversa</button><button id="hAll">Apagar tudo</button></div></dialog>
 <dialog id="vox" aria-labelledby="voxT"><div class="top"><h2 id="voxT">Vozes</h2><button id="voxX">Fechar</button></div>
+<div class="vtabs" role="tablist"><button role="tab" data-g="eleven">ElevenLabs</button><button role="tab" data-g="google">Google</button><button role="tab" data-g="aparelho">Aparelho</button></div>
 <p id="vnote" role="status"></p>
 <div id="vlist" role="group" aria-label="Escolha a voz"></div>
 <div class="rate"><label for="vr">Velocidade</label><input id="vr" type="range" min="0.7" max="1.2" step="0.05"><output id="vro"></output></div></dialog>
+<script src="/vozes.js"></script>
 <script src="/ponte.js"></script>
 <script>{
 const $=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -297,18 +300,21 @@ function retry(x){x.err=false;x.done='';draw(x);return pump(x)}
 const PT=window.PONTE;let leo=null,run=0;
 document.body.classList.toggle('novoice',!!PT.guest);
 const getLeo=async()=>{if(!leo?.ready)leo=(await PT.voices())[0]||null;return leo};
-function shut(){run++;PT.stop()}
+function shut(){run++;PT.stop();VOZES.stop()}
 const tell=t=>{say(t);if($('vox').open)$('vnote').textContent=t};
-const VOX=[['auto','Automática','Cada idioma com a sua voz do Leandro','pt-BR','Olá, eu sou a voz do seu tradutor.'],['pt','Leandro, português','Voz clonada, fala em todos os idiomas','pt-BR','Olá, eu sou o Leandro.'],['en','Leandro, inglês','Voz criada para o inglês','en-US','Hello, I am Leandro.']];
-async function speak(text,code,pick=S.leo){
- if(!text||PT.guest)return;busySpeaking++;
+const myPick=()=>PT.guest?'aparelho':VOZES.list.some(v=>v[0]===S.leo)?S.leo:'auto';
+const onDevice=async(t,c)=>{if(!await VOZES.local(t,c,S.rate))tell(`Este aparelho não tem voz em ${lang(c)[1]}. Mostre o texto na tela.`)};
+async function speak(text,code,pick=myPick()){
+ if(!text)return;busySpeaking++;
  try{
+  if(pick==='aparelho')return await onDevice(text,code);
   const v=await getLeo();
   if(!v)return tell(PT.note||'Não consegui carregar a voz do Leandro.');
+  if(/^g:/.test(pick))return await PT.speak(text,'leo',S.rate||1,code,pick);
   if(!v.ready)return tell('O Leandro ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.');
   if(!v.langs.includes(code.slice(0,2)))return tell(`O Leandro não fala ${lang(code)[1]}. Mostre o texto na tela.`);
-  await PT.speak(text,'leo',S.rate||1,code,pick==='pt'||pick==='en'?pick:'');
- }catch(e){tell(e.message)}finally{busySpeaking--}
+  await PT.speak(text,'leo',S.rate||1,code,pick==='auto'?'':pick);
+ }catch(e){tell(e.message);if(e.status===429){tell(e.message+' Usando a voz do aparelho.');await onDevice(text,code)}}finally{busySpeaking--}
 }
 // botão de falar: um toque fala, outro toque para
 let air=null;
@@ -341,7 +347,7 @@ function reopen(h){
  blank();sid=h.id;save(ses,'trad.sid',sid);items=h.items.map(x=>({...x,done:x.src}));nid=items.reduce((a,x)=>Math.max(a,x.id),nid);
  const x=items[items.length-1];S.me=x.by==='me'?x.from:x.to;S.them=x.by==='me'?x.to:x.from;S.mode='face';
  items.forEach(draw);save(ses,'trad.items',plain());view();$('hist').close();
- morph($('mFace'),true);
+ push();morph($('mFace'),true);
 }
 $('histB').onclick=()=>{$('hist').showModal();shelf()};$('hX').onclick=()=>$('hist').close();$('hist').onclose=shut;$('hq').oninput=shelf;
 $('hNew').onclick=()=>{blank();$('hist').close();say('Conversa nova. A anterior ficou no histórico.')};
@@ -349,18 +355,25 @@ $('hAll').onclick=()=>{if($('hAll').textContent!=='Confirmar')return void($('hAl
 $('hOn').onchange=()=>{S.nohist=!$('hOn').checked;save(loc,'trad.cfg',S);if(!S.nohist)keep();shelf()};
 /* painel da voz */
 async function openVox(){
- if(cur)end(cur);$('vox').showModal();$('vr').value=S.rate||1;$('vro').textContent=(+(S.rate||1)).toFixed(2).replace('.',',')+'×';
+ if(cur)end(cur);tab='';$('vox').showModal();$('vr').value=S.rate||1;$('vro').textContent=(+(S.rate||1)).toFixed(2).replace('.',',')+'×';
  $('vnote').textContent='Verificando a voz…';voxList(false);const v=await getLeo();
- $('vnote').textContent=!v?PT.note||'Não consegui carregar a voz do Leandro.':v.ready?'Voz sintética autorizada. Fala todas as traduções.':'Ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.';
- voxList(v?.ready);
+ $('vnote').textContent=!v?PT.note||'Não consegui carregar as vozes.':v.ready?'Toque no nome para escolher.':'O Leandro ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.';
+ voxList(v?.ready,v?.google);$('vlist').querySelector('.sel')?.scrollIntoView({block:'nearest'});
 }
-function voxList(ok){
- $('vlist').replaceChildren(...VOX.map(([id,name,about,code,line])=>{
-  const d=document.createElement('div'),b=document.createElement('button'),m=document.createElement('small'),p=document.createElement('button'),on=(S.leo||'auto')===id;
-  d.className='v'+(on?' sel':'');b.className='pick';b.textContent=name;m.textContent=about;b.append(m);b.setAttribute('aria-pressed',on);
-  b.onclick=()=>{S.leo=id;save(loc,'trad.cfg',S);voxList(ok)};
-  p.className='say';p.textContent='Ouvir';p.setAttribute('aria-label','Ouvir '+name);p.disabled=!ok;p.onclick=()=>play(p,line,code,id);
-  d.append(b,p);return d}));
+let tab='';
+const kindOf=id=>VOZES.list.find(v=>v[0]===id)?.[3];
+function voxList(ok,g){
+ tab||=kindOf(myPick());const can=tab==='google'?!!g:tab==='aparelho'||!!ok,kids=[];
+ document.querySelectorAll('[data-g]').forEach(b=>{b.setAttribute('aria-selected',b.dataset.g===tab);b.onclick=()=>{shut();tab=b.dataset.g;voxList(ok,g);$('vlist').scrollTop=0}});
+ if(tab==='google'&&!g&&ok!==false){const t=document.createElement('p');t.textContent='Para liberar estas vozes, grave na Cloudflare o Secret GOOGLE_TTS_KEY.';kids.push(t)}
+ for(const [id,name,about,kind] of VOZES.list){
+  if(kind!==tab)continue;
+  const d=document.createElement('div'),b=document.createElement('button'),m=document.createElement('small'),p=document.createElement('button'),on=myPick()===id;
+  d.className='v'+(on?' sel':'');b.className='pick';b.textContent=name;m.textContent=about;b.append(m);b.setAttribute('aria-pressed',on);b.disabled=!can;d.style.opacity=can?'':'.55';
+  b.onclick=()=>{S.leo=id;save(loc,'trad.cfg',S);const t=$('vlist').scrollTop;voxList(ok,g);$('vlist').scrollTop=t};
+  const en=['en','e:ethan','e:cristina'].includes(id);p.className='say';p.textContent='Ouvir';p.setAttribute('aria-label','Ouvir '+name);p.disabled=!can;p.onclick=()=>play(p,en?'Hello, this is my voice.':'Olá, esta é a minha voz.',en?'en-US':'pt-BR',id);
+  d.append(b,p);kids.push(d)}
+ $('vlist').replaceChildren(...kids);
 }
 $('voxHome').onclick=$('voxView').onclick=openVox;$('voxX').onclick=()=>$('vox').close();$('vox').onclose=shut;
 $('vr').oninput=()=>{S.rate=+$('vr').value;$('vro').textContent=S.rate.toFixed(2).replace('.',',')+'×';save(loc,'trad.cfg',S)};
@@ -473,11 +486,17 @@ async function morph(card,open){
   else{home.hidden=true;await g.animate([{...full,opacity:0},{...full,opacity:1}],fade).finished;show();await g.animate([full,small],o).finished}
  }finally{show();g.remove();moving=false}
 }
-const enter=(m,c)=>{if(moving)return;S.mode=m;view();morph($(c),true).then(()=>$('back').focus({preventScroll:true}))};
+let byBtn=false;const push=()=>history.pushState({v:1},'');
+const enter=(m,c)=>{if(moving)return;S.mode=m;view();push();morph($(c),true).then(()=>$('back').focus({preventScroll:true}))};
 $('mTel').onclick=()=>moving||morph($('mTel'),true).then(()=>location.href='/ligar');
 $('mFace').onclick=()=>enter('face','mFace');
 document.querySelectorAll('[data-pair]').forEach(b=>b.onclick=()=>{if(cur)fail(cur,'stopped');[S.me,S.them]=b.dataset.pair.split(',');view()});
-$('back').onclick=()=>{if(moving)return;quit();const c=$('mFace');morph(c,false).then(()=>c.focus({preventScroll:true}))};
+$('back').onclick=()=>{if(moving)return;byBtn=true;history.back()};
+addEventListener('popstate',()=>{
+ const d=document.querySelector('dialog[open]'),anim=byBtn;byBtn=false;
+ if(d){d.close();if(home.hidden)push();return}
+ if(home.hidden){quit();const c=$('mFace');if(anim)morph(c,false).then(()=>c.focus({preventScroll:true}));else{home.hidden=false;stage(false)}}
+});
 $('voice').onclick=()=>{S.voice=!S.voice;if(!S.voice)shut();view()};$('flip').onclick=()=>{S.flip=!S.flip;view()};
 $('copy').onclick=async()=>{if(!items.length)return say('Ainda não há conversa para copiar.');
  try{await navigator.clipboard.writeText(items.map(x=>`${x.by==='me'?'Eu':'Outra pessoa'}: ${x.src}\n→ ${x.out}`).join('\n\n'));say('Conversa copiada, com original e tradução.')}catch{say('O navegador não deixou copiar.')}};

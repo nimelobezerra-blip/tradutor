@@ -5,9 +5,11 @@ const NAMES = { "pt-BR": "Brazilian Portuguese", "en-US": "American English", "e
 // Dublador Leandro (código interno "leo"): criada no ElevenLabs com autorização da pessoa. Só o dono do app usa.
 const LEO_LANGS = ["en", "ja", "zh", "de", "hi", "fr", "ko", "pt", "it", "es", "nl", "tr", "pl", "sv", "ro", "ar", "uk", "ru"];
 // Duas vozes do Leandro: a de inglês e a clonada, usada em português e nos outros idiomas
-const leoVoice = (env, lang) => clean((String(lang).startsWith("en") && env.VOZ_LEANDRO_EN) || env.VOZ_LEANDRO_PT || env.VOZ_LEO_ID);
+// Vozes da biblioteca do ElevenLabs. Se o dono de uma delas a retirar, troque o código aqui
+const E_VOICES = { joelma: "BG0ZffZX9WDo5dUnLWCR", ju: "R6sklUlDCUbkHWPVctvl", leonor: "2mo25xfFwekt7NXl441d", cristina: "FnzUdV4Y7GoS4CaDit40", theo: "Xw47SCqctnN3FVu8IhG8", arthur: "1Wn3G1nT8eJNmevoBjfu", tiago: "DLb4C7ecnzrNZ1S9IOuo", ethan: "yOv0ofbcQim6BQMUkdtN" };
+const leoVoice = (env, lang) => E_VOICES[String(lang).slice(2)] && /^e:/.test(lang) ? E_VOICES[lang.slice(2)] : clean((String(lang).startsWith("en") && env.VOZ_LEANDRO_EN) || env.VOZ_LEANDRO_PT || env.VOZ_LEO_ID);
 const leoMissing = (env) => [...(clean(env.ELEVENLABS_API_KEY) ? [] : ["ELEVENLABS_API_KEY"]), ...(leoVoice(env, "pt") ? [] : ["VOZ_LEANDRO_PT"])];
-const leoWhy = { 401: "a chave ELEVENLABS_API_KEY não foi aceita ou não tem permissão de Texto para fala", 402: "o plano do ElevenLabs não permite usar esta voz pelo site", 403: "a chave não tem permissão para usar esta voz", 404: "esta chave é de uma conta do ElevenLabs que não tem a voz do Leandro", 422: "o código da voz não é válido", 429: "o ElevenLabs está ocupado ou sem créditos" };
+const leoWhy = { 401: "a chave ELEVENLABS_API_KEY não foi aceita ou não tem permissão de Texto para fala", 402: "o plano do ElevenLabs não permite usar esta voz pelo site", 403: "a chave não tem permissão para usar esta voz", 404: "esta chave é de uma conta do ElevenLabs que não tem esta voz", 422: "o código da voz não é válido", 429: "o ElevenLabs está ocupado ou sem créditos" };
 const clean = (v) => String(v || "").trim().replace(/^["']+|["']+$/g, "").trim(); // tira espaços e aspas coladas junto
 // Motivo que o ElevenLabs devolve, sem repetir chave nem código
 async function elevenDetail(r, env) {
@@ -19,12 +21,37 @@ const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-c
 const enc = new TextEncoder();
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
+// Vozes Chirp 3 HD do Google: o mesmo nome fala todos os idiomas
+const G_NAMES = "Achernar Aoede Autonoe Callirrhoe Despina Erinome Gacrux Kore Laomedeia Leda Pulcherrima Sulafat Vindemiatrix Zephyr Achird Algenib Algieba Alnilam Charon Enceladus Fenrir Iapetus Orus Puck Rasalgethi Sadachbia Sadaltager Schedar Umbriel Zubenelgenubi".split(" ");
+const G_LANG = { "pt-PT": "pt-BR", "es-MX": "es-US", "zh-CN": "cmn-CN", "ar-SA": "ar-XA", "bn-BD": "bn-IN" };
+const okPick = (p) => (["pt", "en", "aparelho"].includes(p) || (/^g:/.test(p) && G_NAMES.includes(p.slice(2))) || (/^e:/.test(p) && Object.hasOwn(E_VOICES, p.slice(2))) ? p : "");
+async function googleSay(env, guard, text, lang, name, rate) {
+  const key = clean(env.GOOGLE_TTS_KEY);
+  if (!key) return { error: "Falta na Cloudflare: GOOGLE_TTS_KEY", status: 501 };
+  if (!text) return { error: "Texto vazio.", status: 400 };
+  if (!NAMES[lang]) return { error: "Idioma inválido.", status: 400 };
+  if (!(await guard.take(+env.MAX_LETRAS_DIA || 30000, "chars", text.length))) return { error: "Limite diário das vozes do Google atingido.", status: 429 };
+  const code = G_LANG[lang] || lang;
+  const r = await fetch(`${env.GOOGLE_BASE || "https://texttospeech.googleapis.com"}/v1/text:synthesize`, {
+    method: "POST", signal: AbortSignal.timeout(15000), headers: { "x-goog-api-key": key, "content-type": "application/json" },
+    body: JSON.stringify({ input: { text }, voice: { languageCode: code, name: `${code}-Chirp3-HD-${name}` }, audioConfig: { audioEncoding: "MP3", speakingRate: Math.min(1.2, Math.max(0.7, +rate || 1)) } }),
+  }).catch(() => null);
+  const d = await r?.json().catch(() => ({}));
+  if (!r?.ok) {
+    await guard.take(1e9, "chars", -text.length);
+    const why = String(d?.error?.message || "").replaceAll(key, "[chave]").slice(0, 220); console.log("google", r?.status, why);
+    return { error: `A voz do Google não falou.${r ? ` Código ${r.status}${why ? `, ${why}` : ""}` : " O serviço não respondeu."}`, status: 502 };
+  }
+  return { audio: d.audioContent, status: 200 };
+}
+const sayWith = (env, guard, text, lang, pick, rate, format) => /^g:/.test(pick) ? googleSay(env, guard, text, lang, pick.slice(2), rate) : leoSay(env, guard, text, lang, pick, rate, format);
+
 /** Gera a fala do Leandro. Devolve { audio } ou { error, status }. */
 async function leoSay(env, guard, text, lang, pick, rate, format = "mp3_44100_128") {
   if (leoMissing(env).length) return { error: "Falta na Cloudflare: " + leoMissing(env).join(" e "), status: 501 };
   if (!text) return { error: "Texto vazio.", status: 400 };
-  if (!(await guard.take(+env.MAX_LETRAS_LEO_DIA || 3000, "leo", text.length))) return { error: "Limite diário da voz do Leandro atingido.", status: 429 };
-  const ask = (body) => fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(leoVoice(env, pick === "pt" || pick === "en" ? pick : lang))}?output_format=${format}`, {
+  if (!(await guard.take(+env.MAX_LETRAS_LEO_DIA || 3000, "leo", text.length))) return { error: "Limite diário das vozes do ElevenLabs atingido.", status: 429 };
+  const ask = (body) => fetch(`${env.ELEVEN_BASE || "https://api.elevenlabs.io"}/v1/text-to-speech/${encodeURIComponent(leoVoice(env, pick === "pt" || pick === "en" || /^e:/.test(pick) ? pick : lang))}?output_format=${format}`, {
     method: "POST", signal: AbortSignal.timeout(20000), headers: { "xi-api-key": clean(env.ELEVENLABS_API_KEY), "content-type": "application/json" }, body: JSON.stringify(body),
   }).catch(() => null);
   let r = await ask({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: Math.min(1.2, Math.max(0.7, +rate || 1)) } });
@@ -33,7 +60,7 @@ async function leoSay(env, guard, text, lang, pick, rate, format = "mp3_44100_12
     await guard.take(1e9, "leo", -text.length); // o que falhou não conta no limite
     const why = r ? await elevenDetail(r, env) : "";
     console.log("elevenlabs", r?.status, why);
-    return { error: `O Leandro não falou: ${leoWhy[r?.status] || (r ? "o ElevenLabs recusou o pedido" : "o ElevenLabs não respondeu")}.${r ? ` Código ${r.status}${why ? `, ${why}` : ""}` : ""}`, status: 502 };
+    return { error: `A voz não falou: ${leoWhy[r?.status] || (r ? "o ElevenLabs recusou o pedido" : "o ElevenLabs não respondeu")}.${r ? ` Código ${r.status}${why ? `, ${why}` : ""}` : ""}`, status: 502 };
   }
   return { audio: base64(await r.arrayBuffer()), status: 200 };
 }
@@ -64,12 +91,12 @@ export default {
       if (!owner && !(await same(pw, await invite(env)))) { if (pw) await door.wrong(); return json({ error: "Senha errada." }, 401); }
       if (p[1] === "convite") return owner ? json({ link: `https://${u.host}/#convite=${await invite(env)}` }) : json({ error: "Só o dono pode convidar." }, 403);
 
-      if (p[1] === "voices") return json(owner ? [{ name: "leo", langs: LEO_LANGS, ready: !leoMissing(env).length, missing: leoMissing(env) }] : []);
+      if (p[1] === "voices") return json(owner ? [{ name: "leo", langs: LEO_LANGS, ready: !leoMissing(env).length, missing: leoMissing(env), google: !!clean(env.GOOGLE_TTS_KEY) }] : []);
       if (p[1] === "tts" && req.method === "POST") {
         const b = await req.json().catch(() => ({})), text = String(b.text || "").slice(0, 1200), name = String(b.voice || "");
         if (name === "leo") {
           if (!owner) return json({ error: "A voz do Leandro é só para o dono do app." }, 403);
-          const v = await leoSay(env, guard, text, b.lang, b.pick, b.rate);
+          const v = await sayWith(env, guard, text, String(b.lang || ""), okPick(String(b.pick || "")), b.rate);
           return json(v.error ? { error: v.error } : v, v.status);
         }
         return json({ error: "Voz não encontrada." }, 400);
@@ -80,7 +107,7 @@ export default {
         if (!NAMES[b.me] || !NAMES[b.them]) return json({ error: "Escolha os idiomas." }, 400);
         if (!(await guard.take(+env.MAX_LIGACOES_DIA || 30, "salas"))) return json({ error: "Limite de ligações de hoje atingido." }, 429);
         const id = hex(16), key = hex(16);
-        await stub("sala:" + id).open({ key, langs: { dono: b.me, convidado: b.them }, pick: b.pick === "pt" || b.pick === "en" ? b.pick : "", rate: +b.rate || 1 });
+        await stub("sala:" + id).open({ key, langs: { dono: b.me, convidado: b.them }, pick: okPick(String(b.pick || "")), rate: +b.rate || 1 });
         return json({ id, key });
       }
       if (p[1] === "translate" && req.method === "POST") {
@@ -167,9 +194,11 @@ export class Call extends DurableObject {
     this.send("dono", x); this.send("convidado", x);
     const n = await this.get("r"); if (!n) return;
     n.log = [...n.log, { by: role, src: text }].slice(-4); await this.put("r", n);
-    if (!LEO_LANGS.includes(b.slice(0, 2)) || !this.ctx.getWebSockets(to).length) return;
-    const v = await leoSay(env, guard, out, b, r.pick, r.rate, "mp3_22050_32");
-    if (v.audio) this.send(to, { t: "voz", id, audio: v.audio }); else this.send("dono", { t: "aviso", m: v.error });
+    if (!this.ctx.getWebSockets(to).length) return;
+    const local = { t: "voz", id, local: true }; // o aparelho de quem ouve lê o texto
+    if (r.pick === "aparelho" || (!/^g:/.test(r.pick) && !LEO_LANGS.includes(b.slice(0, 2)))) return this.send(to, local);
+    const v = await sayWith(env, guard, out, b, r.pick, r.rate, "mp3_22050_32");
+    if (v.audio) this.send(to, { t: "voz", id, audio: v.audio }); else { this.send(to, local); this.send("dono", { t: "aviso", m: v.error }); }
   }
   async webSocketClose(ws) { await this.state(ws); }
   async webSocketError(ws) { await this.state(ws); }

@@ -3,7 +3,7 @@
 const $ = (i) => document.getElementById(i);
 const L = [["pt-BR","Português (Brasil)"],["pt-PT","Português (Portugal)"],["en-US","English (US)"],["en-GB","English (UK)"],["es-ES","Español (España)"],["es-MX","Español (México)"],["fr-FR","Français"],["de-DE","Deutsch"],["it-IT","Italiano"],["nl-NL","Nederlands"],["pl-PL","Polski"],["ro-RO","Română"],["sv-SE","Svenska"],["uk-UA","Українська"],["ru-RU","Русский"],["tr-TR","Türkçe"],["ar-SA","العربية"],["hi-IN","हिन्दी"],["zh-CN","中文"],["ja-JP","日本語"],["ko-KR","한국어"]];
 const PT = {
-  title: "Ligação pela internet", intro: "Sem chip e sem número. Você cria a ligação, manda o link e a outra pessoa entra pelo navegador.", mine: "Eu falo", other: "A outra pessoa fala", start: "Criar ligação", starting: "Criando…", home: "Voltar ao início",
+  title: "Ligação pela internet", intro: "Sem chip e sem número. Você cria a ligação, manda o link e a outra pessoa entra pelo navegador.", mine: "Eu falo", other: "A outra pessoa fala", start: "Criar ligação", starting: "Criando…", home: "Voltar", ask: "Sair da ligação?", askP: "A ligação termina para os dois.", askG: "Você pode voltar pelo mesmo link enquanto a ligação estiver aberta.", stay: "Continuar na ligação",
   note: "As falas viram texto e são traduzidas. A voz que cada um ouve é sintética.",
   gTitle: "Você foi convidado para uma ligação", gIntro: "Fale no seu idioma. A outra pessoa recebe traduzido, e você ouve a resposta no seu idioma.", gStart: "Entrar na ligação", gNote: "Suas falas são transcritas e traduzidas. A voz que você vai ouvir é sintética, não é a da pessoa. Use Chrome, Edge ou Safari e permita o microfone.",
   room: "Ligação", share: "Mande este link para a outra pessoa", copy: "Copiar link", copied: "Copiado", wa: "Entre na nossa ligação traduzida: ",
@@ -14,7 +14,7 @@ const PT = {
 };
 const EN = {
   gTitle: "You are invited to a call", gIntro: "Speak your language. The other person gets it translated, and you hear the reply in your language.", gStart: "Join the call", gNote: "What you say is transcribed and translated. The voice you will hear is synthetic, not the person's own. Use Chrome, Edge or Safari and allow the microphone.",
-  mine: "I speak", home: "", room: "Call", waitHost: "Waiting for the host…", live: "Connected. You can speak.", left: "The other person left. They can come back.", again: "Connection lost. Trying again…", over: "Call ended.",
+  mine: "I speak", home: "Back", ask: "Leave the call?", askG: "You can come back with the same link while the call is open.", stay: "Stay in the call", room: "Call", waitHost: "Waiting for the host…", live: "Connected. You can speak.", left: "The other person left. They can come back.", again: "Connection lost. Trying again…", over: "Call ended.",
   gone: "This call has ended or the link is not valid.", busy: "There are already two people in this call.", talking: "The other person is speaking…", hearing: "Playing the translation…",
   micOn: "Listening to you", micOff: "Turn on microphone", end: "Hang up", back: "Leave", type: "Or type here", send: "Send", listen: "Listen",
   noMic: "This browser cannot recognise speech. Please type instead.", denied: "The microphone is blocked. Allow it in the browser settings, or type instead.", rapido: "Too many messages. Please wait a moment.", traducao: "I could not translate that. Please repeat.",
@@ -34,7 +34,7 @@ function words() {
   document.documentElement.lang = T === PT ? "pt-BR" : "en";
   $("lt").textContent = guest ? T.gTitle : T.title; $("lp").textContent = guest ? T.gIntro : T.intro; $("ln").textContent = guest ? T.gNote : T.note;
   $("l1").textContent = T.mine; $("l2").textContent = T.other; $("start").textContent = guest ? T.gStart : T.start; $("home").textContent = T.home; $("home").hidden = guest;
-  $("rt").textContent = T.room; $("sh").textContent = T.share; $("copy").textContent = T.copy; $("txt").placeholder = T.type; $("txt").setAttribute("aria-label", T.type); $("send").textContent = T.send; $("end").textContent = over ? T.back : T.end; micUI();
+  $("rt").textContent = T.room; $("sh").textContent = T.share; $("copy").textContent = T.copy; $("txt").placeholder = T.type; $("txt").setAttribute("aria-label", T.type); $("send").textContent = T.send; $("end").textContent = over ? T.back : T.end; $("back").textContent = T.home; $("aq").textContent = T.ask; $("ap").textContent = guest ? T.askG : T.askP; $("stay").textContent = T.stay; $("go").textContent = T.back; micUI();
 }
 const say = (t) => { $("st").textContent = t; };
 
@@ -46,7 +46,7 @@ async function pump() {
   playing = true; pauseMic(); say(T.hearing);
   while (queue.length) {
     const a = queue.shift();
-    await new Promise((ok) => { player.onended = player.onerror = ok; player.src = "data:audio/mp3;base64," + a; player.play().catch(ok); });
+    if (a.text) await VOZES.local(a.text, a.lang, a.rate); else await new Promise((ok) => { player.onended = player.onerror = ok; player.src = "data:audio/mp3;base64," + a.audio; player.play().catch(ok); });
   }
   playing = false; status(); setTimeout(() => { if (!playing && want) startMic(); }, 250);
 }
@@ -87,7 +87,7 @@ function connect() {
     if (m.t === "falando" && !playing) m.on ? say(T.talking) : status();
     if (m.t === "aviso") say(T[m.m] || m.m);
     if (m.t === "fala") bubble(m);
-    if (m.t === "voz") { voices.set(m.id, m.audio); if (voices.size > 30) voices.delete(voices.keys().next().value); const b = document.querySelector(`[data-v="${m.id}"]`); if (b) b.hidden = false; queue.push(m.audio); pump(); }
+    if (m.t === "voz") { const f = log.find((x) => x.key === m.id), v = m.local ? { text: f?.out, lang: f?.to, rate: cfg.rate } : { audio: m.audio }; if (m.local && !f) return; voices.set(m.id, v); if (voices.size > 30) voices.delete(voices.keys().next().value); const b = document.querySelector(`[data-v="${m.id}"]`); if (b) b.hidden = false; queue.push(v); pump(); }
   };
   w.onclose = (e) => { if (over || ws !== w) return; if (e.reason === "outra janela") return finish(T.over); if (++tries > 8) return finish(T.over); say(T.again); setTimeout(connect, Math.min(8000, 700 * tries)); };
 }
@@ -96,12 +96,12 @@ function bubble(m) {
   a.className = mine ? "me" : "th"; p.dir = s.dir = "auto"; p.textContent = mine ? m.src : m.out; s.textContent = mine ? m.out : m.src; a.append(p); if (m.src !== m.out) a.append(s);
   if (!mine) { const b = document.createElement("button"); b.textContent = T.listen; b.hidden = true; b.dataset.v = m.id; b.onclick = () => { const v = voices.get(m.id); if (v) { queue.push(v); pump(); } }; a.append(b); }
   $("log").append(a); $("log").scrollTop = 1e9; if (!playing) status();
-  log.push({ id: log.length + 1, by: mine ? "me" : "them", from: m.from, to: m.to, src: m.src, out: m.out });
+  log.push({ key: m.id, id: log.length + 1, by: mine ? "me" : "them", from: m.from, to: m.to, src: m.src, out: m.out });
   if (!guest && !cfg.nohist) { const h = read(localStorage, "trad.hist", []), o = h.find((x) => x.id === id); write(localStorage, "trad.hist", [{ id, at: o?.at || Date.now(), mode: "tel", items: log.slice(-200) }, ...h.filter((x) => x !== o)].slice(0, 40)); }
 }
-function finish(t) { over = true; want = false; pauseMic(); queue.length = 0; player.pause(); try { ws?.close(); } catch {} micUI(); say(t); $("share").hidden = true; $("f").hidden = true; $("mic").disabled = true; $("end").textContent = T.back; }
+function finish(t) { over = true; want = false; pauseMic(); queue.length = 0; player.pause(); VOZES.stop(); try { ws?.close(); } catch {} micUI(); say(t); $("share").hidden = true; $("f").hidden = true; $("mic").disabled = true; $("end").textContent = T.back; }
 function enter() {
-  $("lobby").hidden = true; $("room").hidden = false; player.src = SILENT; player.play().catch(() => {}); // libera o som no iPhone
+  $("lobby").hidden = true; $("room").hidden = false; history.pushState({ room: 1 }, ""); player.src = SILENT; player.play().catch(() => {}); // libera o som no iPhone
   if (!guest) { const u = `${location.origin}/ligar#${id}`; $("link").value = u; $("wa").href = "https://wa.me/?text=" + encodeURIComponent(T.wa + u); }
   if (SR) { want = true; startMic(); } micUI(); status(); if (!SR) say(T.noMic); connect(); navigator.wakeLock?.request("screen").catch(() => {});
 }
@@ -119,7 +119,13 @@ $("start").onclick = async () => {
 };
 $("f").onsubmit = (e) => { e.preventDefault(); speak($("txt").value); $("txt").value = ""; };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("link").value); $("copy").textContent = T.copied; } catch { $("link").select(); } };
-$("end").onclick = () => { if (over) return void (location.href = guest ? "about:blank" : "/"); tx({ t: "sair" }); finish(T.over); };
+const exit = () => guest ? location.reload() : location.replace("/");
+$("end").onclick = () => { if (over) return exit(); tx({ t: "sair" }); finish(T.over); };
+$("back").onclick = () => (over ? exit() : $("ask").showModal());
+$("stay").onclick = () => $("ask").close();
+$("go").onclick = () => { if (!guest) tx({ t: "sair" }); finish(T.over); $("ask").close(); setTimeout(exit, 150); };
+// Puxar a tela (iPhone) ou o botão voltar (Android) durante a ligação pergunta antes de sair
+addEventListener("popstate", () => { if ($("room").hidden) return; if (over) return exit(); history.pushState({ room: 1 }, ""); if (!$("ask").open) $("ask").showModal(); });
 $("mine").onchange = () => { lang = $("mine").value; words(); };
 setInterval(() => { if (t0 && !over) { const s = Math.floor((Date.now() - t0) / 1000); $("clock").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; } }, 1000);
 addEventListener("hashchange", () => location.reload());
