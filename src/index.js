@@ -27,6 +27,12 @@ async function same(a, b) {
   const [x, y] = await Promise.all([a, b].map((s) => crypto.subtle.digest("SHA-256", enc.encode(String(s)))));
   return crypto.subtle.timingSafeEqual(x, y);
 }
+// Código do convite: sai da SENHA, então trocar a SENHA cancela todos os convites
+async function invite(env) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(env.SENHA), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode("convite-tradutor")));
+  return "c-" + [...mac.slice(0, 16)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
 // Confere que o pedido veio mesmo do Twilio
 async function fromTwilio(req, env, url, form) {
   const text = url + [...form.keys()].sort().map((k) => k + form.get(k)).join("");
@@ -51,8 +57,12 @@ export default {
       if (!env.SENHA) return json({ error: "Falta configurar a SENHA no Cloudflare." }, 500);
       if (env.SENHA.length < 10) return json({ error: "A SENHA configurada precisa ter pelo menos 10 caracteres." }, 500);
       const guard = stub("guard");
-      if (await guard.locked()) return json({ error: "Muitas senhas erradas. Espere 15 minutos." }, 429);
-      if (!(await same(req.headers.get("x-senha") || "", env.SENHA))) { await guard.wrong(); return json({ error: "Senha errada." }, 401); }
+      const door = stub("porta:" + (req.headers.get("cf-connecting-ip") || "")), pw = req.headers.get("x-senha") || ""; // bloqueio por endereço
+      if (await door.locked()) return json({ error: "Muitas senhas erradas. Espere 15 minutos." }, 429);
+      const owner = await same(pw, env.SENHA);
+      if (!owner && !(await same(pw, await invite(env)))) { if (pw) await door.wrong(); return json({ error: "Senha errada." }, 401); }
+      if (p[1] === "convite") return owner ? json({ link: `https://${u.host}/#convite=${await invite(env)}` }) : json({ error: "Só o dono pode convidar." }, 403);
+      if (p[1] === "call" && !owner) return json({ error: "Ligações por telefone são só para o dono do app." }, 403);
 
       if (p[1] === "voices") { // catálogo completo e atual do Google
         if (!env.GOOGLE_TTS_KEY) return json({ error: "Falta configurar a GOOGLE_TTS_KEY no Cloudflare." }, 501);

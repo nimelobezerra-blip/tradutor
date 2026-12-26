@@ -51,9 +51,12 @@ No Twilio, abra o número e, em "A call comes in", ponha Webhook, POST:
 `https://SEU-ENDERECO/twilio/entrada`
 Quem ligar para o número virtual fala com você traduzido. Os idiomas dessas chamadas ficam em `IDIOMA_MEU` e `IDIOMA_OUTRO`, no `wrangler.jsonc`. Quem souber o número pode gastar o seu saldo, até o limite diário.
 
+## Convidar outras pessoas
+Entre com a sua senha e toque em **Convidar**. O link abre o tradutor sem pedir senha. Convidados usam a Conversa e a Ligação por alta-voz, mas não fazem ligações por telefone. O uso deles conta nos seus limites diários. Para cancelar todos os convites, troque a `SENHA`. Só a `SENHA` é obrigatória: sem as outras chaves, o app usa o tradutor da Cloudflare e as vozes do aparelho.
+
 ## Limites de segurança (wrangler.jsonc)
 - `PREFIXOS`: países permitidos. `MAX_LIGACOES_DIA`: 20. `MAX_MINUTOS`: 30.
-- Oito senhas erradas bloqueiam o app por 15 minutos.
+- Oito senhas erradas bloqueiam aquele endereço de internet por 15 minutos.
 - A transcrição é apagada depois de 2 horas. O áudio não é gravado pelo app.
 - O histórico (até 40 conversas) fica só no navegador de cada aparelho. Dá para desligar ou apagar no botão Histórico.
 

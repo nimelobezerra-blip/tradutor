@@ -23,8 +23,8 @@ button{cursor:pointer;background:none;padding:0 14px;font-weight:500}
 #home{position:fixed;inset:0;z-index:2;background:var(--bar);display:flex;flex-direction:column;gap:18px;padding:max(20px,3vh) max(16px,calc(50vw - 520px)) 28px;overflow-y:auto}
 #home h1{font-size:clamp(34px,6vw,52px);line-height:1.02;margin:0;letter-spacing:-.02em}
 #home>div:first-child{display:flex;align-items:flex-start;gap:12px}#home h1{margin-right:auto}
-#pairNow{margin:0;font-size:17px}.now{display:flex;align-items:center;justify-content:space-between;gap:12px}.now .ico{padding:0 16px}.voxb{--i:var(--i-vox)}#histB{--i:var(--i-hist)}.acts{display:flex;gap:8px}
-@media(max-width:480px){.now{flex-direction:column;align-items:stretch}.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+#pairNow{margin:0;font-size:17px}.now{display:flex;align-items:center;justify-content:space-between;gap:12px}.now .ico{padding:0 16px}.voxb{--i:var(--i-vox)}#histB{--i:var(--i-hist)}.acts{display:flex;gap:8px}#shareB{padding:0 16px}#shareB::before{display:none}
+@media(max-width:480px){.now{flex-direction:column;align-items:stretch}.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}.now .ico{padding:0 8px;gap:6px}}
 .line{display:flex;align-items:center;gap:10px;padding:0 14px 8px 0}.line #say{flex:1;padding-bottom:0}
 .dub{--i:var(--i-play);display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;background:var(--live);color:#191521;font-weight:700;border-radius:16px;transition:transform .15s}.dub:active{transform:scale(.95)}
 .dub::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}.dub.playing{--i:var(--i-stop);background:var(--ink);color:var(--bar)}
@@ -350,7 +350,7 @@ function shelf(){
 }
 function reopen(h){
  blank();sid=h.id;save(ses,'trad.sid',sid);items=h.items.map(x=>({...x,done:x.src}));nid=items.reduce((a,x)=>Math.max(a,x.id),nid);
- const x=items[items.length-1];S.me=x.by==='me'?x.from:x.to;S.them=x.by==='me'?x.to:x.from;S.mode=h.mode==='call'&&!PT?'call':'face';
+ const x=items[items.length-1];S.me=x.by==='me'?x.from:x.to;S.them=x.by==='me'?x.to:x.from;S.mode=h.mode==='call'&&(!PT||PT.guest)?'call':'face';
  items.forEach(draw);save(ses,'trad.items',plain());view();$('hist').close();
  morph($(S.mode==='call'?'mCall':'mFace'),true);
 }
@@ -492,7 +492,7 @@ async function morph(card,open){
  }finally{show();g.remove();moving=false}
 }
 const enter=(m,c)=>{if(moving)return;S.mode=m;view();morph($(c),true).then(()=>$('back').focus({preventScroll:true}))};
-$('mFace').onclick=()=>enter('face','mFace');$('mCall').onclick=()=>PT?moving||(S.mode='call',morph($('mCall'),true).then(()=>location.href='/ligar.html')):enter('call','mCall');
+$('mFace').onclick=()=>enter('face','mFace');$('mCall').onclick=()=>PT&&!PT.guest?moving||(S.mode='call',morph($('mCall'),true).then(()=>location.href='/ligar.html')):enter('call','mCall');
 $('back').onclick=()=>{if(moving)return;quit();const c=$(S.mode==='call'?'mCall':'mFace');morph(c,false).then(()=>c.focus({preventScroll:true}))};
 $('voice').onclick=()=>{S.voice=!S.voice;if(!S.voice)shut();view()};$('flip').onclick=()=>{S.flip=!S.flip;view()};
 $('copy').onclick=async()=>{if(!items.length)return say('Ainda não há conversa para copiar.');
