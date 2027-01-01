@@ -124,8 +124,9 @@ export default {
       if (p[1] === "translate" && req.method === "POST") {
         const b = await req.json().catch(() => ({})), text = String(b.text || "").trim().slice(0, 1500);
         if (!text || !NAMES[b.from] || !NAMES[b.to]) return json({ error: "Texto ou idioma inválido." }, 400);
+        const work = translate(env, text, b.from, b.to, String(b.ctx || "").slice(0, 3000)).catch(() => ""); // traduz enquanto confere o limite
         if (!(await guard.take(+env.MAX_TRADUCOES_DIA || 3000, "trad"))) return json({ error: "Limite diário de traduções atingido." }, 429);
-        const out = await translate(env, text, b.from, b.to, String(b.ctx || "").slice(0, 3000));
+        const out = await work;
         return out ? json({ text: out }) : json({ error: "A tradução falhou." }, 502);
       }
       return json({ error: "Não encontrado." }, 404);
@@ -189,7 +190,7 @@ async function translate(env, text, a, b, ctx) {
   const gpt = () => ask("@cf/openai/gpt-oss-20b", { reasoning_effort: "low" });
   // Se a primeira resposta demorar, pede outra em paralelo e usa a que chegar antes
   const out = await new Promise((ok) => {
-    const plan = [[0, gemma], [1500, gemma], [4000, gpt]]; let left = plan.length, done = false; const timers = [];
+    const plan = [[0, gemma], [900, gemma], [4000, gpt]]; let left = plan.length, done = false; const timers = [];
     const go = (i) => { const p = plan[i]; if (done || !p || p.on) return; p.on = true; clearTimeout(timers[i]);
       p[1]().then((t) => { if (!done) { done = true; timers.forEach(clearTimeout); ok(t); } }, (e) => { console.log("tradução", e.message); if (!--left && !done) ok(""); else plan.forEach((q, k) => q.on || go(k)); }); };
     plan.forEach((p, i) => { if (i) timers[i] = setTimeout(() => go(i), p[0]); }); go(0);
