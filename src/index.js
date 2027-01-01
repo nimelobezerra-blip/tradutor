@@ -124,6 +124,12 @@ export default {
         const out = await translate(env, text, b.from, b.to, String(b.ctx || "").slice(0, 3000));
         return out ? json({ text: out }) : json({ error: "A tradução falhou." }, 502);
       }
+      if (p[1] === "medir" && owner && req.method === "POST") { // TEMPORÁRIO: compara modelos de tradução
+        const b = await req.json().catch(() => ({})), t = Date.now();
+        if (!/^@cf\/(google\/gemma-4|openai\/gpt-oss|zai-org\/glm-4\.7|meta\/llama-(3\.3|4)|mistralai\/mistral-small|qwen\/qwen3-30b|utter-project\/eurollm|aisingapore)/.test(b.model) || JSON.stringify(b.input || "").length > 5000) return json({ error: "modelo" }, 400);
+        if (!(await guard.take(400, "medir"))) return json({ error: "limite" }, 429);
+        try { const r = await env.AI.run(b.model, { ...b.input, max_tokens: 400 }); return json({ ms: Date.now() - t, r }); } catch (e) { return json({ ms: Date.now() - t, erro: e.message.slice(0, 200) }); }
+      }
       return json({ error: "Não encontrado." }, 404);
     }
 
