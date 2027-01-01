@@ -182,16 +182,16 @@ dialog[open]{display:flex;flex-direction:column;animation:rise .4s cubic-bezier(
 #mAud svg{height:46%}#aud{height:min(820px,calc(100dvh - 20px))}#aud .top{display:flex;align-items:center;padding:14px 10px 8px 20px}#aud h2{margin:0 auto 0 0;font-size:24px}
 #aud .to{display:flex;align-items:center;gap:12px;padding:0 18px 12px}#aud .to label{flex:none;font-weight:500}#aTo{flex:1;background:var(--live);color:#191521;min-height:52px;border-radius:16px;align-self:auto}
 #aBody{flex:1;min-height:0;overflow-y:auto;padding:0 18px 18px;display:flex;flex-direction:column;gap:12px}#aBody>*{flex:none}#aBody p,#aBody ol{margin:0}
-#aPick,#aHelpB{min-height:60px;border-radius:20px;font-weight:700;font-size:18px}#aPick{background:var(--me);color:#fff}#aHelpB{background:var(--th);color:var(--on-th)}
+#aPick{min-height:60px;border-radius:20px;font-weight:700;font-size:18px}#aPick{background:var(--me);color:#fff}
 #aSay{font-weight:500}#aSay.busy::after{content:"";display:block;height:6px;margin-top:10px;border-radius:3px;background:linear-gradient(90deg,var(--soft) 30%,var(--live) 50%,var(--soft) 70%) 0/300% 100%;animation:slide 1.2s linear infinite}@keyframes slide{from{background-position:100% 0}to{background-position:0 0}}
 #aList{display:flex;flex-direction:column;gap:12px}#aList article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;background:var(--soft);border-radius:22px;padding:16px;overflow-wrap:anywhere}#aList .out{font-size:21px;line-height:1.3;font-weight:500}#aList .src{grid-column:1/-1;font-size:16px;opacity:.8}
 #aActs{display:flex;gap:8px;flex-wrap:wrap}#aActs button:not(.dub){background:var(--soft)}
-#aHelp{background:var(--soft);border-radius:22px;padding:18px;display:grid;gap:12px}#aHelp h3{margin:0;font-size:20px}#aHelp ol{padding-left:22px;display:grid;gap:10px}#aHelp .do{background:var(--live);color:#191521;font-weight:700;min-height:52px;border-radius:16px}#aud.drop{outline:4px dashed var(--live);outline-offset:-10px}
+#aud.drop{outline:4px dashed var(--live);outline-offset:-10px}
 </style>
 <dialog id="aud" aria-labelledby="aT"><div class="top"><h2 id="aT">Traduzir áudio</h2><button id="aX">Fechar</button></div>
 <div class="to"><label for="aTo">Traduzir para</label><select id="aTo"></select></div>
 <div id="aBody"><p id="aSay" role="status"></p><div id="aActs" hidden><button class="dub" id="aAll">Ouvir tudo</button><button id="aCopy">Copiar tradução</button></div><div id="aList"></div>
-<button id="aPick">Escolher áudio</button><button id="aHelpB" aria-expanded="false">Enviar direto do WhatsApp</button><div id="aHelp" hidden></div><input type="file" id="aFile" hidden></div></dialog>
+<button id="aPick">Escolher áudio</button><input type="file" id="aFile" hidden></div></dialog>
 <script src="/vozes.js"></script>
 <script src="/audio.js"></script>
 <script src="/escuta.js"></script>

@@ -1,15 +1,15 @@
 // Áudio compartilhado: identifica o idioma, transcreve e traduz. Chega pelo Atalho do iPhone, pelo menu Compartilhar do Android ou por arquivo.
 window.AUDIO = ({ L, lang, S, base, put, play, dubbing, shut, PT, options, saveCfg, record }) => {
-  const $ = (i) => document.getElementById(i), box = $("aud"), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), droid = /Android/i.test(navigator.userAgent);
+  const $ = (i) => document.getElementById(i), box = $("aud"), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
   const FIRST = { pt: "pt-BR", en: "en-US", es: "es-ES", zh: "zh-CN", no: "nb-NO", tl: "fil-PH" };
   const code = (iso) => FIRST[iso] || L.find((l) => base(l[0]) === iso)?.[0] || iso;
   const nome = (c) => L.find((l) => l[0] === c)?.[1].replace(/ \(.*/, "") || new Intl.DisplayNames("pt-BR", { type: "language" }).of(c);
-  let job = 0, parts = [], from = "", sid = "", at = 0, install = null;
+  let job = 0, parts = [], from = "", sid = "", at = 0;
   const say = (t, busy) => { $("aSay").textContent = t; $("aSay").classList.toggle("busy", !!busy); };
   const b64 = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
   $("aTo").innerHTML = options; $("aTo").value = S.aud || S.me;
 
-  function open() { if (box.open) return; history.pushState({ v: 2 }, ""); box.showModal(); if (!parts.length) say("Escolha um áudio. O idioma dele é identificado sozinho."); }
+  function open() { if (box.open) return; history.pushState({ v: 2 }, ""); box.showModal(); if (!parts.length) say(ios ? "No WhatsApp, segure o áudio, toque em Encaminhar, em compartilhar e em Salvar em Arquivos. Depois, escolha o áudio aqui." : "Escolha um áudio. O idioma dele é identificado sozinho."); }
   $("aX").onclick = () => history.back(); box.oncancel = (e) => { e.preventDefault(); history.back(); };
   box.onclose = () => { shut(); };
   $("mAud").onclick = open;
@@ -52,7 +52,7 @@ window.AUDIO = ({ L, lang, S, base, put, play, dubbing, shut, PT, options, saveC
     if (!bad) record(sid, at, ok.map((x, i) => ({ id: i + 1, by: "them", from: code(from), to: x.to, src: x.src, out: x.out })));
   }
   async function run(get) {
-    const my = ++job; shut(); parts = []; from = ""; sid = "a" + Date.now(); at = Date.now(); $("aList").textContent = ""; $("aActs").hidden = true; help(false); open(); say("Ouvindo o áudio…", true);
+    const my = ++job; shut(); parts = []; from = ""; sid = "a" + Date.now(); at = Date.now(); $("aList").textContent = ""; $("aActs").hidden = true; open(); say("Ouvindo o áudio…", true);
     try {
       const raw = await get(); if (my !== job) return;
       if (raw.byteLength > 16e6) throw Error("Áudio grande demais. Envie até 16 MB.");
@@ -82,27 +82,11 @@ window.AUDIO = ({ L, lang, S, base, put, play, dubbing, shut, PT, options, saveC
   addEventListener("dragover", (e) => { if (files(e)) { e.preventDefault(); box.classList.add("drop"); } }); addEventListener("dragleave", (e) => e.relatedTarget || box.classList.remove("drop"));
   addEventListener("drop", (e) => { box.classList.remove("drop"); const f = e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); if ($("home").hidden) return; run(() => f.arrayBuffer()); });
 
-  /* ajuda: como enviar direto do WhatsApp, conforme o aparelho */
-  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); install = e; });
-  function help(on) {
-    $("aHelp").hidden = !on; $("aHelpB").setAttribute("aria-expanded", on); if (!on) return;
-    $("aHelp").innerHTML = ios ? `<h3>Jeito simples, sem preparar nada</h3><p>No WhatsApp, segure o áudio, toque em <b>Encaminhar</b>, no ícone de <b>compartilhar</b> e em <b>Salvar em Arquivos</b>. Volte aqui, toque em <b>Escolher áudio</b> e pegue o arquivo.</p><h3>Jeito rápido: preparar o Atalho, uma vez só</h3><button class="do" data-copy>1. Copiar o meu link</button><button class="do" data-new>2. Abrir o app Atalhos</button>
-<ol start="3"><li>No atalho novo, toque em <b>ⓘ</b> e ligue <b>Mostrar na Folha de Compartilhamento</b>.</li><li>Busque a ação <b>Obter Conteúdo de URL</b> e cole o link no lugar de URL.</li><li>Abra a setinha dessa ação. Em <b>Método</b>, escolha <b>POST</b>. Em <b>Corpo da Solicitação</b>, escolha <b>Arquivo</b>. Em <b>Arquivo</b>, escolha <b>Entrada do Atalho</b>.</li><li>Busque e adicione a ação <b>Abrir URLs</b>.</li><li>Dê o nome <b>Traduzir áudio</b> e toque em <b>OK</b>.</li></ol>
-<h3>Depois, sempre assim</h3><p>No WhatsApp, segure o áudio, toque em <b>Encaminhar</b>, no ícone de <b>compartilhar</b> e em <b>Traduzir áudio</b>. Na primeira vez, toque em <b>Permitir</b>.</p><p>O link dá acesso ao seu tradutor. Não publique.</p>`
-      : droid ? `<h3>Preparar o Android, uma vez só</h3><p>Instale o tradutor. Se o botão não funcionar, abra o menu do Chrome e toque em <b>Adicionar à tela inicial</b>.</p><button class="do" data-install>Instalar o tradutor</button><h3>Depois, sempre assim</h3><p>No WhatsApp, segure o áudio, toque em <b>Compartilhar</b> e em <b>Tradutor</b>.</p>`
-      : `<h3>No computador</h3><p>No WhatsApp Web, baixe o áudio e arraste o arquivo para esta página.</p><h3>No celular</h3><p>Abra este site no celular e toque aqui de novo. Ele mostra como enviar direto pelo botão Compartilhar.</p>`;
-    const q = (s) => $("aHelp").querySelector(s);
-    if (q("[data-copy]")) { let link = ""; PT.shortcut().then((l) => link = l, () => {}); q("[data-copy]").onclick = async (e) => { const b = e.target; try { if (!link) throw 0; await navigator.clipboard.writeText(link); b.textContent = "1. Link copiado"; } catch { b.textContent = link ? "Não deu para copiar" : "Espere um instante e toque de novo"; } }; q("[data-new]").onclick = () => location.href = "shortcuts://create-shortcut"; }
-    if (q("[data-install]")) q("[data-install]").onclick = async (e) => { if (install) { install.prompt(); install = null; } else e.target.textContent = "Use o menu do Chrome"; };
-    $("aHelp").scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }
-  $("aHelpB").onclick = () => help($("aHelp").hidden);
-
   navigator.serviceWorker?.register("/sw.js").catch(() => {});
   const id = new URLSearchParams(location.search).get("audio");
   if (id) {
     history.replaceState(null, "", "/");
-    const MSG = { codigo: "O link do Atalho não vale mais. Toque em “Enviar direto do WhatsApp” e copie um novo.", grande: "Áudio grande demais. Envie até 16 MB.", vazio: ios ? "O Atalho abriu, mas o áudio não veio. Nele, em Corpo da Solicitação, escolha Arquivo e depois Entrada do Atalho. E use sempre pelo botão de compartilhar do WhatsApp." : "Não recebi nenhum áudio. Compartilhe de novo.", metodo: "Falta um ajuste no Atalho: em Obter Conteúdo de URL, abra a setinha e troque o Método de GET para POST.", navegador: "Esse link é para colar no app Atalhos, não para abrir no navegador. Toque em “Enviar direto do WhatsApp” para ver os passos.", limite: "Limite diário de áudios atingido.", instalar: "Instale o tradutor e compartilhe de novo." };
+    const MSG = { codigo: "O link do Atalho não vale mais. Use o botão Escolher áudio.", grande: "Áudio grande demais. Envie até 16 MB.", vazio: ios ? "O Atalho abriu, mas o áudio não veio. Nele, em Corpo da Solicitação, escolha Arquivo e depois Entrada do Atalho. E use sempre pelo botão de compartilhar do WhatsApp." : "Não recebi nenhum áudio. Compartilhe de novo.", metodo: "Falta um ajuste no Atalho: em Obter Conteúdo de URL, abra a setinha e troque o Método de GET para POST.", navegador: "Esse link é do app Atalhos, não para abrir no navegador. Use o botão Escolher áudio.", limite: "Limite diário de áudios atingido.", instalar: "Instale o tradutor e compartilhe de novo." };
     if (/^[0-9a-f]{32}$/.test(id)) run(() => PT.received(id));
     else if (id === "local") run(async () => { const c = await caches.open("audio"), r = await c.match("/recebido-local"); if (!r) throw Error(MSG.vazio); const b = await r.arrayBuffer(); await c.delete("/recebido-local"); return b; });
     else { open(); say(MSG[id] || MSG.vazio); }
