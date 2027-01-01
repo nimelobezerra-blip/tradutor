@@ -13,7 +13,7 @@ window.VOZES = (() => {
   // Fala com a voz instalada no aparelho; devolve falso se não houver voz nesse idioma
   function local(text, lang, rate) {
     const n = (v) => v.lang.replace("_", "-").toLowerCase(), c = lang.toLowerCase(), g = (v) => /google/i.test(v.name), vs = S?.getVoices() || [];
-    const ex = vs.filter((v) => n(v) === c), any = vs.filter((v) => n(v).slice(0, 2) === c.slice(0, 2)), v = ex.find(g) || ex[0] || any.find(g) || any[0];
+    const ex = vs.filter((v) => n(v) === c), b = (x) => ({ no: "nb", tl: "fil" })[x.split("-")[0]] || x.split("-")[0], any = vs.filter((v) => b(n(v)) === b(c)), v = ex.find(g) || ex[0] || any.find(g) || any[0];
     if (!v) return Promise.resolve(false);
     return new Promise((ok) => { const u = local.u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = rate || 1; u.onend = u.onerror = () => ok(true); setTimeout(() => ok(true), 4000 + text.length * 170); S.speak(u); });
   }

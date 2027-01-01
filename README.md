@@ -13,7 +13,7 @@ A versão com ligações por telefone ficou guardada na branch `com-ligacao`, a 
 | `SENHA` | Obrigatória. Senha do app, 10 ou mais caracteres |
 | `ELEVENLABS_API_KEY` | Voz do Leandro: chave com permissão de Texto para fala |
 | `GOOGLE_TTS_KEY` | Opcional. Libera 30 vozes do Google |
-| `ANTHROPIC_API_KEY` | Opcional. Tradução com a Claude, melhor que a padrão |
+| `ANTHROPIC_API_KEY` | Opcional. Tradução com a Claude em vez do Gemma 4, da Cloudflare |
 
 Cada envio para a `main` publica de novo. **Nunca grave chaves nem áudios neste repositório: ele é público.**
 

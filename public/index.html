@@ -206,7 +206,34 @@ const L=[
 ['ne-NP','Nepalês','Nepali','बोल्नुहोस् थिचेर सुरु गर्नुहोस्','वा यहाँ लेख्नुहोस्','बोल्नुहोस्','रोक्नुहोस्'],
 ['zh-CN','Chinês (mandarim)','Simplified Chinese (Mandarin)','点按“说话”后开始','或在此输入','说话','停止'],
 ['ja-JP','Japonês','Japanese','「話す」を押して話してください','ここに入力もできます','話す','停止'],
-['ko-KR','Coreano','Korean','말하기를 누르고 시작하세요','또는 여기에 입력','말하기','중지']];
+['ko-KR','Coreano','Korean','말하기를 누르고 시작하세요','또는 여기에 입력','말하기','중지'],
+['es-AR','Espanhol (Argentina)','Argentine Spanish','Tocá Hablar y empezá','O escribí acá','Hablar','Parar'],
+['da-DK','Dinamarquês','Danish','Tryk på Tal, og begynd','Eller skriv her','Tal','Stop'],
+['nb-NO','Norueguês','Norwegian (Bokmål)','Trykk på Snakk og begynn','Eller skriv her','Snakk','Stopp'],
+['fi-FI','Finlandês','Finnish','Napauta Puhu ja aloita','Tai kirjoita tähän','Puhu','Lopeta'],
+['cs-CZ','Tcheco','Czech','Klepněte na Mluvit a začněte','Nebo pište sem','Mluvit','Zastavit'],
+['sk-SK','Eslovaco','Slovak','Ťuknite na Hovoriť a začnite','Alebo píšte sem','Hovoriť','Zastaviť'],
+['hu-HU','Húngaro','Hungarian','Koppintson a Beszéd gombra, és kezdje','Vagy írjon ide','Beszéd','Leállítás'],
+['el-GR','Grego','Greek','Πατήστε Ομιλία και ξεκινήστε','Ή γράψτε εδώ','Ομιλία','Διακοπή'],
+['bg-BG','Búlgaro','Bulgarian','Докоснете „Говори“ и започнете','Или пишете тук','Говори','Спри'],
+['hr-HR','Croata','Croatian','Dodirnite Govori i počnite','Ili pišite ovdje','Govori','Zaustavi'],
+['sr-RS','Sérvio','Serbian (Cyrillic script)','Додирните „Говори“ и почните','Или пишите овде','Говори','Заустави'],
+['sl-SI','Esloveno','Slovenian','Tapnite Govori in začnite','Ali pišite tukaj','Govori','Ustavi'],
+['ca-ES','Catalão','Catalan','Toca Parla i comença','O escriu aquí','Parla','Atura'],
+['gl-ES','Galego','Galician','Toca Falar e comeza','Ou escribe aquí','Falar','Parar'],
+['id-ID','Indonésio','Indonesian','Ketuk Bicara dan mulai','Atau tulis di sini','Bicara','Berhenti'],
+['ms-MY','Malaio','Malay','Ketik Cakap dan mula','Atau taip di sini','Cakap','Berhenti'],
+['vi-VN','Vietnamita','Vietnamese','Chạm Nói và bắt đầu','Hoặc viết ở đây','Nói','Dừng'],
+['th-TH','Tailandês','Thai','แตะ พูด แล้วเริ่มได้เลย','หรือพิมพ์ที่นี่','พูด','หยุด'],
+['fil-PH','Filipino (tagalo)','Filipino (Tagalog)','Pindutin ang Magsalita at magsimula','O mag-type dito','Magsalita','Itigil'],
+['fa-IR','Persa','Persian (Iranian Farsi)','روی «صحبت» بزنید و شروع کنید','یا اینجا بنویسید','صحبت','توقف'],
+['ur-PK','Urdu','Urdu','«بولیں» دبائیں اور شروع کریں','یا یہاں لکھیں','بولیں','روکیں'],
+['ta-IN','Tâmil','Tamil','“பேசு” என்பதைத் தட்டித் தொடங்குங்கள்','அல்லது இங்கே எழுதுங்கள்','பேசு','நிறுத்து'],
+['mr-IN','Marata','Marathi','“बोला” दाबा आणि सुरू करा','किंवा इथे लिहा','बोला','थांबवा'],
+['sw-KE','Suaíli','Swahili','Gusa Ongea kisha uanze','Au andika hapa','Ongea','Simamisha'],
+['af-ZA','Africâner','Afrikaans','Tik Praat en begin','Of tik hier','Praat','Stop'],
+['zh-TW','Chinês (Taiwan)','Traditional Chinese (Taiwan Mandarin)','點按「說話」後開始','或在此輸入','說話','停止']];
+const base=c=>c.split('-')[0];
 const lang=c=>L.find(l=>l[0]===c)||L[0];
 const load=(s,k,d)=>{try{return JSON.parse(s().getItem(k))??d}catch{return d}},save=(s,k,v)=>{try{s().setItem(k,JSON.stringify(v))}catch{}};
 const loc=()=>localStorage,ses=()=>sessionStorage;
@@ -228,7 +255,7 @@ let dictSess=null;
 sampleP.then(s=>{if(!s)say('A tradução não está disponível nesta janela. Abra a página no claude.ai com a sua conta.')});
 
 /* textos */
-const dirOf=c=>/^(ar|he)/.test(c)?'rtl':'ltr';
+const dirOf=c=>/^(ar|he|fa|ur)/.test(c)?'rtl':'ltr';
 function put(el,t,c){el.textContent=t;el.lang=c;el.dir=dirOf(c)}
 function draw(x){
  let n=nodes.get(x.id);
@@ -313,7 +340,7 @@ async function speak(text,code,pick=myPick(),fast=false,rate=S.rate||1){
   if(!v)return tell(PT.note||'Não consegui carregar a voz do Leandro.');
   if(/^g:/.test(pick))return await PT.speak(text,'leo',rate,code,pick,fast);
   if(!v.ready)return tell('O Leandro ainda não fala. Falta na Cloudflare: '+v.missing.join(' e ')+'.');
-  if(!v.langs.includes(code.slice(0,2)))return tell(`O Leandro não fala ${lang(code)[1]}. Mostre o texto na tela.`);
+  if(!v.langs.includes(base(code)))return await onDevice(text,code); // idioma que o Leandro não fala
   await PT.speak(text,'leo',rate,code,pick==='auto'?'':pick,fast);
  }catch(e){tell(e.message);if(e.status===429||e.status===502){tell(e.message+' Usando a voz do aparelho.');await onDevice(text,code)}}finally{busySpeaking--}
 }
@@ -505,7 +532,7 @@ function view(){
 }
 const quit=()=>{shut();if(cur){cur.stream=true;end(cur)}};
 for(const[i,k]of[['lMe','me'],['kMe','me'],['lThem','them'],['kThem','them']]){
- $(i).innerHTML=L.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');
+ const op=l=>`<option value="${l[0]}">${l[1]}</option>`;$(i).innerHTML='<optgroup label="Mais usados">'+L.slice(0,4).map(op).join('')+'</optgroup><optgroup label="Todos os idiomas">'+L.slice(4).sort((a,b)=>a[1].localeCompare(b[1],'pt')).map(op).join('')+'</optgroup>';
  $(i).onchange=e=>{if(cur)fail(cur,'stopped');if(dict?.active())dict.stop().catch(()=>{});const o=k==='me'?'them':'me';if(S[o]===e.target.value)S[o]=S[k];S[k]=e.target.value;view()};
 }
 // o microfone só abre no toque em Falar; sair da página ou bloquear a tela desliga
