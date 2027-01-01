@@ -38,7 +38,7 @@ window.ESCUTA = (() => {
     try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch {}
     const ctx = new AC(); ctx.resume?.(); // criado dentro do toque, como o iPhone exige
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { ctx.close(); throw e; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { ctx.close(); try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch {} throw e; }
     const k = cutter(ctx.sampleRate, onSeg, onLevel, hush, () => on && onPause?.()), src = ctx.createMediaStreamSource(stream); let node, on = true;
     if (ctx.audioWorklet) { await ctx.audioWorklet.addModule("/grava.js"); node = new AudioWorkletNode(ctx, "grava"); node.port.onmessage = (e) => on && k.add(e.data); }
     else { node = ctx.createScriptProcessor(2048, 1, 1); node.onaudioprocess = (e) => on && k.add(e.inputBuffer.getChannelData(0).slice()); }
