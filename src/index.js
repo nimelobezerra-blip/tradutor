@@ -141,11 +141,13 @@ export default {
     }
 
     // O Atalho do iPhone envia o áudio aqui e recebe o endereço para abrir. O código é o do convite
-    if (p[0] === "audio" && req.method === "POST") {
+    if (p[0] === "audio") {
+      if (req.method === "GET" && /text\/html/.test(req.headers.get("accept") || "") && /Mozilla/.test(req.headers.get("user-agent") || "")) return Response.redirect(u.origin + "/?audio=navegador", 302); // link aberto no navegador
       const say = (x) => new Response(`${u.origin}/?audio=${x}`, { headers: { "content-type": "text/plain", "cache-control": "no-store" } });
       const SENHA = String(env.SENHA || env.Senha || env.senha || "").trim(), code = p[1] || "", door = stub("porta:" + (req.headers.get("cf-connecting-ip") || ""));
       if (SENHA.length < 10 || (await door.locked())) return say("codigo");
       if (!(await same(code, await invite({ ...env, SENHA })))) { await door.wrong(); return say("codigo"); }
+      if (req.method !== "POST") return say("metodo"); // Atalho montado sem trocar GET por POST
       if (+req.headers.get("content-length") > 16e6) return say("grande");
       let data;
       if (/multipart\/form-data/i.test(req.headers.get("content-type") || "")) { const f = [...(await req.formData().catch(() => new FormData())).values()].find((x) => typeof x !== "string"); data = await f?.arrayBuffer(); }
