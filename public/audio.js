@@ -9,7 +9,10 @@ window.AUDIO = ({ L, lang, S, base, put, play, dubbing, shut, PT, options, saveC
   const b64 = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
   $("aTo").innerHTML = options; $("aTo").value = S.aud || S.me;
 
-  function open() { if (box.open) return; history.pushState({ v: 2 }, ""); box.showModal(); if (!parts.length) say(ios ? "No WhatsApp, segure o áudio, toque em Encaminhar, em compartilhar e em Salvar em Arquivos. Depois, escolha o áudio aqui." : "Escolha um áudio. O idioma dele é identificado sozinho."); }
+  $("aSteps").innerHTML = (ios ? ["No WhatsApp, segure o áudio e toque em <b>Encaminhar</b>.", "Toque em <b>compartilhar</b> e em <b>Salvar em Arquivos</b>.", "Volte aqui e escolha o áudio."]
+    : ["Salve o áudio do WhatsApp neste aparelho.", "Escolha o arquivo aqui. O idioma é identificado sozinho."]).map((t) => `<li><span>${t}</span></li>`).join("");
+  function idle(on) { $("aSteps").hidden = !on; $("aPick").textContent = on ? "Escolher áudio" : "Escolher outro áudio"; if (on) say(""); }
+  function open() { if (box.open) return; history.pushState({ v: 2 }, ""); box.showModal(); if (!parts.length) idle(true); }
   $("aX").onclick = () => history.back(); box.oncancel = (e) => { e.preventDefault(); history.back(); };
   box.onclose = () => { shut(); };
   $("mAud").onclick = open;
@@ -52,7 +55,7 @@ window.AUDIO = ({ L, lang, S, base, put, play, dubbing, shut, PT, options, saveC
     if (!bad) record(sid, at, ok.map((x, i) => ({ id: i + 1, by: "them", from: code(from), to: x.to, src: x.src, out: x.out })));
   }
   async function run(get) {
-    const my = ++job; shut(); parts = []; from = ""; sid = "a" + Date.now(); at = Date.now(); $("aList").textContent = ""; $("aActs").hidden = true; open(); say("Ouvindo o áudio…", true);
+    const my = ++job; shut(); parts = []; from = ""; sid = "a" + Date.now(); at = Date.now(); $("aList").textContent = ""; $("aActs").hidden = true; open(); idle(false); say("Ouvindo o áudio…", true);
     try {
       const raw = await get(); if (my !== job) return;
       if (raw.byteLength > 16e6) throw Error("Áudio grande demais. Envie até 16 MB.");
