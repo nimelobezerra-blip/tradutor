@@ -47,5 +47,5 @@ window.ESCUTA = (() => {
     stream.getTracks()[0].onended = () => on && onLost?.();
     return { stop() { if (!on) return; on = false; k.flush(); for (const x of stream.getTracks()) x.stop(); src.disconnect(); ctx.close().catch(() => {}); onLevel?.(0); try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch {} } };
   }
-  return { ok: !!(AC && navigator.mediaDevices?.getUserMedia), start, cutter };
+  return { ok: !!(AC && navigator.mediaDevices?.getUserMedia), start, cutter, wav };
 })();

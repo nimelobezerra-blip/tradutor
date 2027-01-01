@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Tradutor com voz</title>
 <meta name="claude:search" content="Tradutor de voz em tempo real para duas pessoas, com a voz de um dublador, botão Ouvir em cada texto e histórico no aparelho.">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--me:light-dark(#2447d8,#1c36a8);--on-me:#fff;--th:light-dark(#ffc9b8,#5a2417);--on-th:light-dark(#35110a,#ffe6de);--bar:light-dark(#fff,#15131a);--ink:light-dark(#191521,#f3eff8);--live:#ffe14a;--me2:light-dark(#152c94,#0f1f69);--th2:light-dark(#e59a82,#35120a);--soft:light-dark(#efedf4,#25222d)}
@@ -46,7 +46,7 @@ button{cursor:pointer;background:none;padding:0 14px;font-weight:500}
 .wave rect:nth-child(2n){animation-delay:-.6s;animation-duration:1.1s}.wave rect:nth-child(3n){animation-delay:-1s}
 @keyframes bar{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
 @keyframes rise{from{opacity:0;transform:translateY(34px) scale(.97)}}
-@media(min-width:620px){.boxes{grid-auto-rows:minmax(300px,1fr);max-height:520px}.box{padding:28px}}
+@media(min-width:620px){.boxes{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(300px,1fr);max-height:520px}.box{padding:28px}}
 #grow{position:fixed;z-index:3;pointer-events:none}
 header{display:flex;align-items:center;gap:4px;padding:8px 10px 0}
 header h2{font-size:20px;margin:0 auto 0 4px}
@@ -66,6 +66,8 @@ header h2{font-size:20px;margin:0 auto 0 4px}
 <button data-pair="en-US,pt-BR"><b>Inglês</b><span>Eu falo inglês, a outra pessoa fala português</span></button></div>
 <div class="boxes">
 <button class="box me" id="mFace"><svg viewBox="0 0 220 150" aria-hidden="true"><g class="l"><path fill="#ffc9b8" d="M30 8h104a24 24 0 0124 24v34a24 24 0 01-24 24H64L36 114V90h-6A24 24 0 016 66V32A24 24 0 0130 8z"/><path stroke="#35110a" stroke-width="9" stroke-linecap="round" d="M36 38h84M36 61h52"/></g><g class="r"><path fill="#ffe14a" d="M112 56h78a24 24 0 0124 24v26a24 24 0 01-24 24h-4v18l-24-18h-50a24 24 0 01-24-24V80a24 24 0 0124-24z"/><path stroke="#191521" stroke-width="9" stroke-linecap="round" d="M118 82h64M118 104h38"/></g></svg><b>Conversa</b><span>Duas pessoas, um aparelho. Cada uma fala no seu idioma.</span></button>
+<button class="box th" id="mAud"><svg viewBox="0 0 220 150" aria-hidden="true"><g class="l"><path fill="#35110a" d="M34 22h150a24 24 0 0124 24v46a24 24 0 01-24 24H70l-30 24v-24h-6a24 24 0 01-24-24V46a24 24 0 0124-24z"/><path fill="#ffe14a" d="M36 50v38l30-19z"/></g><g class="wave" fill="#ffc9b8"><rect x="82" y="56" width="9" height="26" rx="4.5"/><rect x="98" y="46" width="9" height="46" rx="4.5"/><rect x="114" y="58" width="9" height="22" rx="4.5"/><rect x="130" y="40" width="9" height="58" rx="4.5"/><rect x="146" y="52" width="9" height="34" rx="4.5"/><rect x="162" y="60" width="9" height="18" rx="4.5"/><rect x="178" y="50" width="9" height="38" rx="4.5"/></g></svg>
+<b>Áudio do WhatsApp</b><span>Traduza um áudio para o idioma que você escolher.</span></button>
 </div></div>
 <header>
 <button class="ico" id="back" title="Voltar ao início">Voltar</button><h2 id="name"></h2>
@@ -176,7 +178,22 @@ dialog[open]{display:flex;flex-direction:column;animation:rise .4s cubic-bezier(
 <p id="vnote" role="status"></p>
 <div id="vlist" role="group" aria-label="Escolha a voz"></div>
 <div class="rate"><label for="vr">Velocidade</label><input id="vr" type="range" min="0.7" max="1.2" step="0.05"><output id="vro"></output></div></dialog>
+<style>
+#mAud svg{height:46%}#aud{height:min(820px,calc(100dvh - 20px))}#aud .top{display:flex;align-items:center;padding:14px 10px 8px 20px}#aud h2{margin:0 auto 0 0;font-size:24px}
+#aud .to{display:flex;align-items:center;gap:12px;padding:0 18px 12px}#aud .to label{flex:none;font-weight:500}#aTo{flex:1;background:var(--live);color:#191521;min-height:52px;border-radius:16px;align-self:auto}
+#aBody{flex:1;min-height:0;overflow-y:auto;padding:0 18px 18px;display:flex;flex-direction:column;gap:12px}#aBody>*{flex:none}#aBody p,#aBody ol{margin:0}
+#aPick,#aHelpB{min-height:60px;border-radius:20px;font-weight:700;font-size:18px}#aPick{background:var(--me);color:#fff}#aHelpB{background:var(--th);color:var(--on-th)}
+#aSay{font-weight:500}#aSay.busy::after{content:"";display:block;height:6px;margin-top:10px;border-radius:3px;background:linear-gradient(90deg,var(--soft) 30%,var(--live) 50%,var(--soft) 70%) 0/300% 100%;animation:slide 1.2s linear infinite}@keyframes slide{from{background-position:100% 0}to{background-position:0 0}}
+#aList{display:flex;flex-direction:column;gap:12px}#aList article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;background:var(--soft);border-radius:22px;padding:16px;overflow-wrap:anywhere}#aList .out{font-size:21px;line-height:1.3;font-weight:500}#aList .src{grid-column:1/-1;font-size:16px;opacity:.8}
+#aActs{display:flex;gap:8px;flex-wrap:wrap}#aActs button:not(.dub){background:var(--soft)}
+#aHelp{background:var(--soft);border-radius:22px;padding:18px;display:grid;gap:12px}#aHelp h3{margin:0;font-size:20px}#aHelp ol{padding-left:22px;display:grid;gap:10px}#aHelp .do{background:var(--live);color:#191521;font-weight:700;min-height:52px;border-radius:16px}#aud.drop{outline:4px dashed var(--live);outline-offset:-10px}
+</style>
+<dialog id="aud" aria-labelledby="aT"><div class="top"><h2 id="aT">Traduzir áudio</h2><button id="aX">Fechar</button></div>
+<div class="to"><label for="aTo">Traduzir para</label><select id="aTo"></select></div>
+<div id="aBody"><p id="aSay" role="status"></p><div id="aActs" hidden><button class="dub" id="aAll">Ouvir tudo</button><button id="aCopy">Copiar tradução</button></div><div id="aList"></div>
+<button id="aPick">Escolher áudio</button><button id="aHelpB" aria-expanded="false">Enviar direto do WhatsApp</button><div id="aHelp" hidden></div><input type="file" id="aFile" hidden></div></dialog>
 <script src="/vozes.js"></script>
+<script src="/audio.js"></script>
 <script src="/escuta.js"></script>
 <script src="/ponte.js"></script>
 <script>{
@@ -369,7 +386,7 @@ function shelf(){
  if(!l.length)return $('hlist').replaceChildren(el('p','',q?'Nenhuma conversa com esse texto.':S.nohist?'O histórico está desligado.':'As conversas traduzidas aparecem aqui.'));
  $('hlist').replaceChildren(...l.map(h=>{const a=document.createElement('article'),d=document.createElement('div'),x=h.items[0],n=h.items.length;
   d.append(el('button','dub','Ouvir',b=>dubbing(b,h.items)),el('button','','Abrir',()=>reopen(h)),el('button','del','Apagar',b=>{if(b.dataset.ok){shut();setHist(hist().filter(y=>y.id!==h.id));if(h.id===sid)blank();shelf()}else{b.dataset.ok=1;b.textContent='Confirmar'}}));
-  a.append(el('b','',x.src.length>70?x.src.slice(0,70)+'…':x.src),el('p','',`${when(h.at)}, ${h.mode==='dub'?'dublagem':h.mode==='tel'?'ligação':h.mode==='call'?'ligação':'conversa'}, ${lang(x.from)[1]} e ${lang(x.to)[1]}, ${n} ${n>1?'frases':'frase'}`),d);return a}));
+  a.append(el('b','',x.src.length>70?x.src.slice(0,70)+'…':x.src),el('p','',`${when(h.at)}, ${h.mode==='audio'?'áudio':h.mode==='dub'?'dublagem':h.mode==='tel'?'ligação':h.mode==='call'?'ligação':'conversa'}, ${lang(x.from)[1]} e ${lang(x.to)[1]}, ${n} ${n>1?'frases':'frase'}`),d);return a}));
 }
 function reopen(h){
  blank();sid=h.id;save(ses,'trad.sid',sid);items=h.items.map(x=>({...x,done:x.src}));nid=items.reduce((a,x)=>Math.max(a,x.id),nid);
@@ -561,7 +578,7 @@ $('mFace').onclick=()=>enter('face','mFace');
 document.querySelectorAll('[data-pair]').forEach(b=>b.onclick=()=>{if(cur)fail(cur,'stopped');[S.me,S.them]=b.dataset.pair.split(',');view()});
 $('back').onclick=()=>{if(moving)return;byBtn=true;history.back()};
 addEventListener('popstate',()=>{
- const d=document.querySelector('dialog[open]'),anim=byBtn;byBtn=false;
+ const d=document.querySelector('dialog[open]'),anim=byBtn;byBtn=false;if(d?.id==='aud')return d.close();
  if(d){d.close();if(home.hidden)push();return}
  if(home.hidden){quit();const c=$('mFace');if(anim)morph(c,false).then(()=>c.focus({preventScroll:true}));else{home.hidden=false;stage(false)}}
 });
@@ -571,5 +588,6 @@ $('copy').onclick=async()=>{if(!items.length)return say('Ainda não há conversa
 let sure=0;$('wipe').onclick=()=>{if(!items.length)return;if(Date.now()-sure>4000){sure=Date.now();$('wipe').classList.add('sure');say('Toque de novo para apagar a conversa.');setTimeout(()=>$('wipe').classList.remove('sure'),4000);return}
  sure=0;$('wipe').classList.remove('sure');setHist(hist().filter(h=>h.id!==sid));blank()};
 items.forEach(x=>{x.done=x.src;draw(x)});view();
+AUDIO({L,lang,S,base,put,play,dubbing,shut,PT,options:$('lMe').innerHTML,saveCfg:()=>save(loc,'trad.cfg',S),record:(id,at,l)=>{if(S.nohist)return;setHist([{id,at,mode:'audio',items:l},...hist().filter(h=>h.id!==id)])}});
 }</script>
 </body></html>

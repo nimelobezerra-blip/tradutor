@@ -20,6 +20,9 @@ Cada envio para a `main` publica de novo. **Nunca grave chaves nem áudios neste
 ## Dublador Leandro
 Voz sintética criada com autorização da pessoa. Guarde essa autorização por escrito. São duas vozes, uma para inglês e outra para português e os demais idiomas, com os códigos em `VOZ_LEANDRO_EN` e `VOZ_LEANDRO_PT`, no `wrangler.jsonc`. Com a `ELEVENLABS_API_KEY` gravada, ela fala todas as traduções. No botão **Vozes** dá para trocar por uma voz do Google ou pela do aparelho, que é grátis. Se faltar algo, o botão **Vozes** diz o nome do que falta. Só aparece para quem entra com a `SENHA`; convidados usam a voz do próprio aparelho. Para retirá-la, apague as vozes no ElevenLabs e a chave.
 
+## Áudio do WhatsApp
+Identifica o idioma do áudio, transcreve e traduz para o idioma escolhido. Chega de três jeitos: pelo menu Compartilhar do Android, com o site instalado (`sw.js`); por um Atalho no iPhone, que envia o arquivo para `/audio/<código do convite>` e abre o endereço devolvido; ou pelo botão **Escolher áudio**. O áudio que vem do Atalho fica guardado até ser aberto, no máximo 10 minutos. Trocar a `SENHA` invalida os Atalhos já criados.
+
 ## Convidar outras pessoas
 Entre com a sua senha e toque em **Convidar**. O link abre sem pedir senha. Para cancelar todos os convites, troque a `SENHA`.
 

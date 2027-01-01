@@ -3,7 +3,7 @@ window.PONTE = (() => {
   const cfg = () => { try { return JSON.parse(localStorage.lig || "{}"); } catch { return {}; } };
   // Link de convite: guarda o código e o tira do endereço
   const inv = location.hash.match(/^#convite=(c-[0-9a-f]{32})$/)?.[1];
-  if (inv) { if (!cfg().pw || cfg().pw.startsWith("c-")) try { localStorage.lig = JSON.stringify({ ...cfg(), pw: inv }); } catch {} history.replaceState(null, "", "/"); }
+  if (inv) { if (!cfg().pw || cfg().pw.startsWith("c-")) try { localStorage.lig = JSON.stringify({ ...cfg(), pw: inv }); } catch {} history.replaceState(null, "", "/" + location.search); }
   const cache = new Map();
   const player = new Audio(); let done = null, asking = null, list = null;
   // O iPhone só toca áudio depois de um toque na tela
@@ -21,6 +21,7 @@ window.PONTE = (() => {
     for (;;) {
       if (!cfg().pw && (await fetch("/api/voices").then((r) => r.json()).then((d) => !d.setup, () => true)) && !(await ask("A mesma que você gravou no Cloudflare."))) throw Object.assign(Error("Falta a senha."), { code: "not_granted" });
       const r = await fetch("/api/" + path, { method: body ? "POST" : "GET", headers: { "x-senha": cfg().pw || "", "content-type": "application/json" }, body: body && JSON.stringify(body) });
+      if (r.ok && /octet-stream/.test(r.headers.get("content-type"))) return r.arrayBuffer();
       const d = await r.json().catch(() => ({ error: "Sem resposta do servidor." }));
       if (r.ok) return d;
       if (r.status === 401) { if (await ask("Senha errada. Tente de novo.")) continue; }
@@ -36,6 +37,9 @@ window.PONTE = (() => {
     get guest() { return !!cfg().pw?.startsWith("c-"); },
     translate: (text, from, to, ctx) => api("translate", { text, from, to, ctx }),
     listen: (audio, lang, ctx, beam) => api("ouvir", { audio, lang, ctx, beam }),
+    hear: (audio, lang, file) => api("ouvir", { audio, lang, file }), // áudio compartilhado; lang "auto" identifica o idioma
+    received: (id) => api("recebido/" + id),
+    async shortcut() { const c = P.guest ? cfg().pw : (await api("convite")).link.split("#convite=")[1]; return location.origin + "/audio/" + c; },
     voices: () => list ||= api("voices").then((l) => { P.note = ""; if (!l[0]?.ready) list = null; return l; }, (e) => { P.note = e.message; list = null; return []; }),
     stop() { player.pause(); done?.(); },
     // Busca o áudio antes da hora; repetir o mesmo texto não gasta créditos de novo
@@ -62,6 +66,7 @@ window.PONTE = (() => {
     document.body.append(d); d.showModal();
   }
   if (!P.guest) { const b = document.createElement("button"); b.className = "ico on"; b.id = "shareB"; b.textContent = "Convidar"; b.onclick = share; document.querySelector(".acts").append(b); }
+  else { const b = document.createElement("button"); b.className = "ico on"; b.id = "shareB"; b.textContent = "Entrar com senha"; b.onclick = async () => { if (await ask("Com a senha, você usa a voz do Leandro.")) location.reload(); }; document.querySelector(".acts").append(b); }
   addEventListener("pageshow", (e) => e.persisted && location.reload());
   return P;
 })();
