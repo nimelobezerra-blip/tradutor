@@ -13,8 +13,6 @@
     "VOZ_LEANDRO_EN": "oCKsE54rJt9TchZYcux9",
     // Letras por dia na voz do Leandro (ElevenLabs)
     "MAX_LETRAS_LEO_DIA": "10000",
-    // Ligações pela internet criadas por dia
-    "MAX_LIGACOES_DIA": "30",
     // Letras por dia nas vozes do Google (30000 x 30 dias = 900 mil, abaixo da cota grátis mensal)
     "MAX_LETRAS_DIA": "30000",
     // Minutos de fala transcritos por dia (a cota grátis da Cloudflare dá cerca de 210, dividida com a tradução)

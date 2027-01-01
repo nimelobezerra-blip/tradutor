@@ -1,4 +1,4 @@
-// Lista de vozes e voz do próprio aparelho, usadas na Conversa e na Ligação.
+// Lista de vozes e voz do próprio aparelho, usadas na Conversa.
 window.VOZES = (() => {
   const F = "Achernar Aoede Autonoe Callirrhoe Despina Erinome Gacrux Kore Laomedeia Leda Pulcherrima Sulafat Vindemiatrix Zephyr".split(" ");
   const M = "Achird Algenib Algieba Alnilam Charon Enceladus Fenrir Iapetus Orus Puck Rasalgethi Sadachbia Sadaltager Schedar Umbriel Zubenelgenubi".split(" ");
